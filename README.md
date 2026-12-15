@@ -15,7 +15,7 @@ Experimental local-first Linux administration agent. Turn natural-language reque
 
 ### Requirements
 
-Linux AMD64 (x86_64) or ARM64 (aarch64), a normal user account, Bash, Internet access for the initial download, and a CPU build of llama.cpp. Ubuntu 24.04 LTS is recommended for the first trial. A dedicated GPU, Python, Go and an API subscription are not required to run the released CLI. Allow several GB of free disk space for the runtime, build files and model; 4 GB of available RAM is a practical starting point, not a measured minimum. The runtime and model are not yet bundled in the Intelli release.
+Linux AMD64 (x86_64) or ARM64 (aarch64), a normal user account, Bash, Internet access for the initial download, and a CPU build of llama.cpp. Ubuntu 24.04 LTS is recommended for the first trial. A dedicated GPU, Python, Go and an API subscription are not required to run the released CLI. Allow several GB of free disk space for the runtime, build files and model; 4 GB of available RAM is a practical starting point, not a measured minimum. The runtime installer downloads a pinned official CPU build; the runtime and model weights are not embedded in the Intelli release.
 
 ## Ubuntu (native Linux)
 
@@ -25,7 +25,7 @@ Run the following commands in an Ubuntu Bash terminal as a normal user. Only APT
 
 ```bash
 sudo apt update
-sudo apt install -y git curl ca-certificates build-essential cmake pkg-config libssl-dev libcurl4-openssl-dev
+sudo apt install -y git curl ca-certificates libgomp1 libssl3t64
 ```
 
 ### 2. Install Intelli from GitHub Releases
@@ -36,7 +36,7 @@ See [published releases](https://github.com/KeyserDSoze/Rystem.Intelli/releases)
 cd ~
 git clone https://github.com/KeyserDSoze/Rystem.Intelli.git
 cd Rystem.Intelli
-bash scripts/bootstrap.sh v0.0.3
+bash scripts/bootstrap.sh v0.0.3 --with-runtime
 
 export PATH="$HOME/.local/bin:$PATH"
 grep -qxF 'export PATH="$HOME/.local/bin:$PATH"' ~/.bashrc 2>/dev/null || \
@@ -49,7 +49,7 @@ intelli doctor
 
 If you already cloned the repository, enter the existing checkout and use `git pull --ff-only` instead of cloning again. Before updating, the example version is `0.0.3`; after updating, use `intelli --version` to see the current release. The doctor command does not need the AI runtime.
 
-Continue with [Install the local AI runtime](#install-the-local-ai-runtime).
+The --with-runtime option installs the pinned CPU runtime if no existing llama-server is available. Continue with [Choose a model and test Intelli](#choose-a-model-and-test-intelli); see [Install the local AI runtime](#install-the-local-ai-runtime) if runtime installation failed.
 
 ## Windows (Ubuntu on WSL 2)
 
@@ -76,7 +76,7 @@ wsl -d Ubuntu-24.04
 
 ### 2. Install Intelli inside Ubuntu
 
-**From this point, run Bash commands in the Ubuntu terminal, not PowerShell.** Follow [Ubuntu steps 1–2](#ubuntu-native-linux), then [Install the local AI runtime](#install-the-local-ai-runtime) and [Choose a model and test Intelli](#choose-a-model-and-test-intelli). The Linux binary and model run inside WSL; there is no separate Windows installer. Keep the source, runtime and model in the Linux home directory.
+**From this point, run Bash commands in the Ubuntu terminal, not PowerShell.** Follow [Ubuntu steps 1–2](#ubuntu-native-linux), then [Choose a model and test Intelli](#choose-a-model-and-test-intelli). The Linux binary and model run inside WSL; there is no separate Windows installer. Keep the source, runtime and model in the Linux home directory.
 
 Once installed, you can invoke Intelli from PowerShell without opening a separate terminal:
 
@@ -95,9 +95,20 @@ Use the actual distribution name from `wsl --list --verbose` if it differs.
 
 ## Install the local AI runtime
 
-Skip the build if a compatible `llama-server` with HTTPS/Hugging Face support is already on your Linux PATH. Otherwise, in native Ubuntu or WSL Ubuntu, build the CPU runtime once:
+The bootstrap --with-runtime option runs the pinned installer. To install it separately from the repository checkout:
 
 ```bash
+bash scripts/setup-runtime.sh
+export PATH="$HOME/.local/bin:$PATH"
+llama-server --version
+```
+
+This installs official llama.cpp b13335 CPU archives for AMD64 or ARM64, verifies upstream SHA-256, preserves shared libraries and validates the executable before activating it. Existing llama-server installations are not overwritten. If the prebuilt binary is incompatible with your distribution, use the manual source-build fallback below. Ubuntu 24.04 is the intended target; ARM64 and WSL acceptance remain open.
+
+For the source-build fallback (not needed for the prebuilt installer):
+
+```bash
+sudo apt install -y build-essential cmake pkg-config libssl-dev libcurl4-openssl-dev
 cd ~
 git clone --depth 1 https://github.com/ggml-org/llama.cpp.git
 cd llama.cpp

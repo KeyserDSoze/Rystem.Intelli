@@ -55,7 +55,7 @@ func TestRealModelDryRun(t *testing.T){
   reports:=[]string{}
   a:=business.Agent{Inspector:Machine{},Model:m,Attempts:3,DryRun:true,Guided:true,Report:func(s string){reports=append(reports,s);t.Log(s)}}
   if e:=a.Run(ctx,tc.goal,"");e!=nil{t.Fatal(e)}
-  found:=false;for _,r:=range reports{if strings.HasPrefix(r,"Step ")&&strings.Contains(r,tc.want){found=true}}
+  found:=false;for _,r:=range reports{if strings.HasPrefix(r,"Step "){_,script,ok:=strings.Cut(r,"\n");if ok&&strings.Contains(script,tc.want){found=true}}}
   if !found{t.Fatal("expected diagnostic command was not planned")}
  })}
 }

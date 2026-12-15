@@ -3,8 +3,11 @@
 set -euo pipefail
 [[ "$(id -u)" != 0 ]] || { echo "Run as a normal user" >&2; exit 1; }
 [[ "$(uname -s)" == Linux ]] || { echo "Linux only" >&2; exit 1; }
+script_dir="$(cd "$(dirname "$0")" && pwd)"
 tag="${1:-}"
-[[ "$tag" =~ ^v0\.0\.[0-9]+$ ]] || { echo "Usage: bash bootstrap.sh v0.0.1" >&2; exit 1; }
+with_runtime="${2:-}"
+[[ $# -le 2 && ( -z "$with_runtime" || "$with_runtime" == --with-runtime ) ]] || { echo "Usage: bash bootstrap.sh v0.0.5 [--with-runtime]" >&2; exit 1; }
+[[ "$tag" =~ ^v0\.0\.[0-9]+$ ]] || { echo "Usage: bash bootstrap.sh v0.0.5 [--with-runtime]" >&2; exit 1; }
 case "$(uname -m)" in
   x86_64) arch=amd64 ;;
   aarch64|arm64) arch=arm64 ;;
@@ -22,7 +25,8 @@ awk -v asset="$asset" '$2 == asset {print}' SHA256SUMS > selected.sha256
 [[ "$(wc -l < selected.sha256)" == 1 ]] || { echo "Missing or ambiguous checksum" >&2; exit 1; }
 sha256sum --strict -c selected.sha256
 tar -xzf "$asset" intelli
+if [[ "$with_runtime" == --with-runtime ]]; then bash "$script_dir/setup-runtime.sh"; fi
 install -d "$HOME/.local/bin"
 install -m 0755 intelli "$HOME/.local/bin/intelli"
 "$HOME/.local/bin/intelli" --version
-echo "Ensure ~/.local/bin is on PATH. Install llama-server separately, then run intelli setup."
+echo "Ensure ~/.local/bin is on PATH. If needed, run scripts/setup-runtime.sh, then intelli setup."

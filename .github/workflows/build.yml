@@ -15,6 +15,7 @@ jobs:
         with:
           go-version-file: go.mod
           cache: false
+      - run: for script in scripts/*.sh; do bash -n "$script"; done
       - run: go vet ./...
       - run: go test ./...
       - run: bash scripts/build.sh

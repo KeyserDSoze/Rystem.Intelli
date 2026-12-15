@@ -1,1 +1,1 @@
-Initial real-model English/Italian dry-run evaluation (#12)
+Verify shipped runtime installer and both real models (#12 #13)

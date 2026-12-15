@@ -1,1 +1,1 @@
-Publish experimental v0.0.4 automatic and guided execution (#11)
+Publish v0.0.5 reliability and pinned runtime installer (#12 #13)
