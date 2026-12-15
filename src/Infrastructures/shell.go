@@ -7,7 +7,6 @@ import (
  "os/exec"
  "strings"
  "sync"
- "syscall"
  "time"
  "github.com/KeyserDSoze/Rystem.Intelli/src/Domains"
 )
@@ -24,8 +23,6 @@ func (Shell) Run(ctx context.Context, script string) domains.Result {
  if out,err:=check.CombinedOutput();err!=nil{return domains.Result{Exit:2,Output:string(out)+err.Error()}}
  cmd:=exec.CommandContext(ctx,"bash","-e","-o","pipefail","-c",script)
  cmd.Env=[]string{"PATH=/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin","HOME="+os.Getenv("HOME"),"LANG=C.UTF-8","TERM="+os.Getenv("TERM")}
- cmd.SysProcAttr=&syscall.SysProcAttr{Setpgid:true}
- cmd.Cancel=func()error{return syscall.Kill(-cmd.Process.Pid,syscall.SIGKILL)}
  cmd.WaitDelay=2*time.Second
  // No stdin forwarding: sudo uses its native controlling terminal, never a captured password.
  var b bounded;cmd.Stdout=&b;cmd.Stderr=&b

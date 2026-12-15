@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-version="$(cat VERSION)"
+version="${VERSION_OVERRIDE:-$(cat VERSION)}"
 mkdir -p dist
 for arch in amd64 arm64; do
   dir="$(mktemp -d)"

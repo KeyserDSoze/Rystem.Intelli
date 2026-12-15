@@ -1,0 +1,47 @@
+name: Publish versioned release
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: intelli-release
+  cancel-in-progress: false
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: false
+      - run: go vet ./...
+      - run: go test ./...
+      - name: Determine next patch
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git fetch --tags
+          last="$(git tag -l 'v0.0.*' | grep -E '^v0\.0\.[0-9]+$' | sort -V | tail -1 || true)"
+          if [[ -z "$last" ]]; then next=0.0.1; else next="0.0.$((10#${last##*.}+1))"; fi
+          echo "version=$next" >> "$GITHUB_OUTPUT"
+      - name: Build archives and checksums
+        env:
+          VERSION_OVERRIDE: ${{ steps.version.outputs.version }}
+        run: |
+          bash scripts/build.sh
+          tar -xzf "dist/intelli-${VERSION_OVERRIDE}-linux-amd64.tar.gz" -C /tmp
+          test "$(/tmp/intelli --version)" = "$VERSION_OVERRIDE"
+          (cd dist && sha256sum -c SHA256SUMS)
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          gh release create "v$VERSION" dist/*.tar.gz dist/SHA256SUMS --target "$GITHUB_SHA" --title "Intelli v$VERSION (experimental)" --generate-notes --prerelease

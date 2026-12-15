@@ -8,6 +8,7 @@ import (
  "os"
  "os/signal"
  "strings"
+ "unicode"
  "github.com/KeyserDSoze/Rystem.Intelli/src/Business"
  "github.com/KeyserDSoze/Rystem.Intelli/src/Infrastructures"
 )
@@ -30,11 +31,14 @@ func run()error{
  if *attempts<1||*attempts>5{return fmt.Errorf("attempts must be 1-5")}
  research:=""
  if *man!=""{s,e:=infrastructures.Manual(ctx,*man);if e!=nil{return e};research+=s}
- if *web!=""{if !ask("Send this search query to Brave: "+*web){return fmt.Errorf("search declined")};s,e:=infrastructures.Search(ctx,*web);if e!=nil{return e};fmt.Println(s);research+="\n"+s}
+ if *web!=""{if !ask("Send this search query to Brave: "+safe(*web)){return fmt.Errorf("search declined")};s,e:=infrastructures.Search(ctx,*web);if e!=nil{return e};fmt.Println(safe(s));research+="\n"+s}
  if len(research)>3500{research=research[:3500]}
  name,e:=infrastructures.SelectedModel();if e!=nil{return e}
  m,e:=infrastructures.StartModel(ctx,name);if e!=nil{return e};defer m.Close()
- a:=business.Agent{Model:m,Executor:infrastructures.Shell{},Attempts:*attempts,DryRun:*dry,Report:func(s string){fmt.Println(s)},Approve:func(label,s string)bool{fmt.Printf("\n%s:\n%s\n",label,s);return ask("Approve this exact script?")},ConfirmGoal:ask}
+ a:=business.Agent{Model:m,Executor:infrastructures.Shell{},Attempts:*attempts,DryRun:*dry,Report:func(s string){fmt.Println(safe(s))},Approve:func(label,s string)bool{fmt.Printf("\n%s:\n%s\n",label,safe(s));return ask("Approve this exact script?")},ConfirmGoal:ask}
  if e=a.Run(ctx,goal,infrastructures.System(),research);e!=nil{return e}
  if !*dry{fmt.Println("OK — goal verified and confirmed")};return nil
 }
+
+// Render control and format characters visibly, so generated text cannot hide commands.
+func safe(s string) string {return strings.Map(func(r rune) rune {if r=='\n' || r=='\t' {return r};if unicode.IsControl(r)||unicode.In(r,unicode.Cf){return '�'};return r},s)}

@@ -1,0 +1,23 @@
+name: Build checkpoint
+on:
+  push:
+    branches: [main]
+    paths: ['.github/build-checkpoint.txt']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: false
+      - run: go vet ./...
+      - run: go test ./...
+      - run: bash scripts/build.sh
+      - run: |
+          tar -xzf dist/intelli-$(cat VERSION)-linux-amd64.tar.gz -C /tmp
+          test "$(/tmp/intelli --version)" = "$(cat VERSION)"
