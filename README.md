@@ -264,3 +264,18 @@ Sources: https://nodejs.org/en/blog/release/v24.24.0 and https://docs.openchambe
 Recognized complete English/Italian requests use fixed procedures without loading the local model. Example: `intelli --steps "mi servirebbe installare nodejs e mettere su un servizio openchamber"`. The full matched request is consumed; unsupported qualifiers or extra applications fall back to reviewed generic AI planning. Up to four exact intents can be joined with `and then` or `e poi`; execution stops on failure, never silently falls back to arbitrary scripts. Install recipes require approval; fixed diagnostics may run unattended. `--no-recipes` forces generic model planning; sandbox and explicit research also bypass routing. `--offline` refuses download-capable recipes (dry-run allowed). Chat lazily loads the model only for non-recipe turns.
 
 `intelli models` lists profiles; `intelli setup coder3` or `intelli setup coder7` selects optional Qwen 3B/7B models after download confirmation. `--model lite` overrides the selection for generic inference. Larger profiles need more disk/RAM and are experimental; no model is downloaded merely to execute a matched recipe. Official GGUF sources: https://huggingface.co/Qwen/Qwen2.5-Coder-3B-Instruct-GGUF and https://huggingface.co/Qwen/Qwen2.5-Coder-7B-Instruct-GGUF.
+
+## Local knowledge and benchmark
+
+```bash
+intelli knowledge add node-notes ./notes.txt
+intelli knowledge search node
+intelli --knowledge --steps "Diagnose Node.js"
+intelli --record-details --steps "Fix my application"
+intelli knowledge remember RUN_ID my-fix
+intelli knowledge remove my-fix
+intelli benchmark --model coder3 --repeat 2 --complex
+intelli completion bash > ~/.intelli-completion.bash
+```
+
+Notes are private (100 notes, 4 KiB each), explicitly saved, searchable by token overlap and opt-in for inference via --knowledge. Completed detailed runs can be remembered only after preview/approval; notes may contain secrets, remain untrusted and never replay commands or authorize actions. Benchmark bypasses recipe routing and never executes model-generated commands; it scores actual script matching, not full task success. Larger model benchmark is experimental. Bash completion is static, source the generated file if desired.

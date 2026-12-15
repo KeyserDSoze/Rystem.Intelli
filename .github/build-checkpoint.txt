@@ -1,1 +1,1 @@
-v0.0.9 hybrid routing and model profiles checkpoint (#18)
+v0.0.9 hybrid plus knowledge and benchmark checkpoint (#18)

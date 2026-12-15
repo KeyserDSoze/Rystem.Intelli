@@ -39,3 +39,5 @@ ADR 0007: explicit model-independent recipe catalog and runner; whole-plan synta
 Fixed recipe runs use metadata history by default, while dry-runs have no side effects; service readiness validates a 2xx response and listener ownership by the service main process or same cgroup.
 
 Hybrid routing consumes complete recognized intents only, chooses fixed catalog plans before runtime startup, and validates all names/scripts before execution. Composite requests are bounded and sequential; no fallback after partial execution. Unrecognized requests use the generic agent. Explicit model profiles include optional larger Qwen models. See ADR 0008.
+
+Opt-in knowledge stores bounded private notes and completed recorded-run excerpts; token-overlap retrieval is local and is inserted into the generic prompt as untrusted evidence. It is not fine-tuning, authorization or command replay. The model benchmark bypasses deterministic routing and uses dry-run only.

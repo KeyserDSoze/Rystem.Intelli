@@ -40,7 +40,7 @@ func OpenState()(State,error){
  base:=os.Getenv("XDG_STATE_HOME");if base==""{h,e:=os.UserHomeDir();if e!=nil{return State{},e};base=filepath.Join(h,".local","state")}
  if !filepath.IsAbs(base){return State{},fmt.Errorf("XDG_STATE_HOME must be absolute")}
  s:=State{root:filepath.Join(base,"intelli")}
- for _,p:=range []string{s.root,filepath.Join(s.root,"runs"),filepath.Join(s.root,"files"),filepath.Join(s.root,"revisions"),filepath.Join(s.root,"details"),filepath.Join(s.root,"sessions")}{if e:=privateDir(p);e!=nil{return State{},e}}
+ for _,p:=range []string{s.root,filepath.Join(s.root,"runs"),filepath.Join(s.root,"files"),filepath.Join(s.root,"revisions"),filepath.Join(s.root,"details"),filepath.Join(s.root,"sessions"),filepath.Join(s.root,"knowledge")}{if e:=privateDir(p);e!=nil{return State{},e}}
  return s,nil
 }
 func newID()(string,error){b:=make([]byte,8);if _,e:=rand.Read(b);e!=nil{return "",e};return fmt.Sprintf("%020d-%s",time.Now().UnixNano(),hex.EncodeToString(b)),nil}

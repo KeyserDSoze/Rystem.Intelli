@@ -37,3 +37,5 @@ Fixed recipe unit tests and CLI dry-run/denial smoke are standard release gates.
 Fixed service acceptance additionally requires service-owned listener and HTTP 2xx, and modifies its own test unit to ensure a differing unit is rejected without overwrite or startup. Dry-run works even with nondefault XDG_CONFIG_HOME and writes no run metadata; actual service installation requires the default path.
 
 Hybrid tests cover complete English/Italian intents, compound goals, rejection of qualifiers/negation, offline download refusal, no-model CLI dry-run and denial, and lazy chat startup. Model profiles are optional and larger models require separate acceptance.
+
+Knowledge tests cover private permissions, bounds, traversal, explicit overwrite refusal and completed-run evidence. Benchmark tests score exact diagnostic scripts and reject extra commands. The separate Model benchmark workflow runs four actual model profiles twice, with complex planning enabled; failures remain visible and are not release gates.

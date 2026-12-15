@@ -12,6 +12,7 @@ import (
  "strings"
  "unicode"
  "syscall"
+ "time"
  "github.com/KeyserDSoze/Rystem.Intelli/src/Business"
  "github.com/KeyserDSoze/Rystem.Intelli/src/Domains"
  "github.com/KeyserDSoze/Rystem.Intelli/src/Infrastructures"
@@ -79,6 +80,38 @@ func run()error{
   name:=flags.Arg(0);if name=="list"{for _,n:=range business.RecipeNames(){fmt.Println(n)};return nil}
   return runRecipes([]string{name},"recipe "+name,*dry,*guided,*noHistory,false,false)
  }
+ if len(os.Args)>1&&os.Args[1]=="knowledge"{
+  if len(os.Args)<3{return fmt.Errorf("usage: intelli knowledge list|search QUERY|add NAME FILE|remember RUN_ID NAME|remove NAME")}
+  state,e:=infrastructures.OpenState();if e!=nil{return e}
+  switch os.Args[2]{
+  case "list":
+   if len(os.Args)!=3{return fmt.Errorf("usage: intelli knowledge list")};notes,e:=state.Notes();if e!=nil{return e};for _,n:=range notes{fmt.Println(safe(n.Name))};return nil
+  case "search":
+   if len(os.Args)<4{return fmt.Errorf("usage: intelli knowledge search QUERY")};notes,e:=state.SearchNotes(strings.Join(os.Args[3:]," "));if e!=nil{return e};for _,n:=range notes{fmt.Println(safe(n.Name+":\n"+n.Text))};return nil
+  case "add":
+   if len(os.Args)!=5{return fmt.Errorf("usage: intelli knowledge add NAME FILE")};file,e:=os.OpenFile(os.Args[4],os.O_RDONLY|syscall.O_NONBLOCK,0);if e!=nil{return e};defer file.Close();st,e:=file.Stat();if e!=nil||!st.Mode().IsRegular(){return fmt.Errorf("note source must be a regular file")};b,e:=io.ReadAll(io.LimitReader(file,4097));if e!=nil{return e}
+   if len(b)>4096{return fmt.Errorf("note exceeds 4096 bytes")};if !ask("Save local note (may contain sensitive content) "+safe(os.Args[3])+"?"){return domains.ErrDeclined};return state.SaveNote(os.Args[3],string(b))
+  case "remember":
+   if len(os.Args)!=5{return fmt.Errorf("usage: intelli knowledge remember RUN_ID NAME")};note,e:=state.RememberedRun(os.Args[3]);if e!=nil{return e}
+   fmt.Println(safe(note));if !ask("Remember this local run as untrusted context, not executable replay?"){return domains.ErrDeclined};return state.SaveNote(os.Args[4],note)
+  case "remove":
+   if len(os.Args)!=4{return fmt.Errorf("usage: intelli knowledge remove NAME")};if !ask("Remove note "+safe(os.Args[3])+"?"){return domains.ErrDeclined};return state.RemoveNote(os.Args[3])
+  default:return fmt.Errorf("unknown knowledge action")
+  }
+ }
+ if len(os.Args)>1&&os.Args[1]=="completion"{
+  if len(os.Args)!=3||os.Args[2]!="bash"{return fmt.Errorf("usage: intelli completion bash")}
+  fmt.Print(bashCompletion);return nil
+ }
+ if len(os.Args)>1&&os.Args[1]=="benchmark"{
+  flags:=flag.NewFlagSet("intelli benchmark",flag.ContinueOnError);model:=flags.String("model","","model profile");repeat:=flags.Int("repeat",1,"repeat each scenario 1–5 times");offline:=flags.Bool("offline",false,"use cached model");complex:=flags.Bool("complex",false,"include complex OpenChamber planning")
+  if e:=flags.Parse(os.Args[2:]);e!=nil{return e};if flags.NArg()!=0||*repeat<1||*repeat>5{return fmt.Errorf("invalid benchmark arguments")}
+  name:=*model;if name==""{var e error;name,e=infrastructures.SelectedModel();if e!=nil{return e}}
+  if !*offline&&!ask("Start local model "+safe(name)+" (may download weights)?"){return domains.ErrDeclined}
+  modelRuntime,e:=infrastructures.StartModelMode(ctx,name,*offline);if e!=nil{return e};defer modelRuntime.Close()
+  started:=time.Now();score,e:=business.Benchmark(ctx,modelRuntime,infrastructures.Machine{},infrastructures.CheckSyntax,*repeat,*complex,func(s string){fmt.Println(safe(s))})
+  fmt.Printf("Model %s: %d/%d passed in %s (no generated commands executed)\n",name,score.Passed,score.Total,time.Since(started).Round(time.Millisecond));return e
+ }
  if len(os.Args)>1 && os.Args[1]=="history"{
   if len(os.Args)>3{return fmt.Errorf("usage: intelli history [RUN_ID]")}
   state,e:=infrastructures.OpenState();if e!=nil{return e};if len(os.Args)==3{d,e:=state.Detail(os.Args[2]);if e!=nil{return e};fmt.Println("Goal:",safe(d.Goal));for _,c:=range d.Commands{fmt.Printf("%s\nExit %d\n%s\n",safe(c.Script),c.Exit,safe(c.Output))};return nil};rows,e:=state.Runs();if e!=nil{return e};if len(rows)>50{rows=rows[:50]}
@@ -114,7 +147,7 @@ func run()error{
  }
  chat:=len(os.Args)>1&&os.Args[1]=="chat"
  args:=os.Args[1:];if chat{args=args[1:]}
- f:=flag.NewFlagSet("intelli",flag.ContinueOnError);sandbox:=f.Bool("sandbox",false,"isolated shell experiment (bubblewrap, no host writes/network)");noHistory:=f.Bool("no-history",false,"do not persist run metadata");details:=f.Bool("record-details",false,"store sensitive command details locally");session:=f.String("session","","persist named chat context locally");offline:=f.Bool("offline",false,"use cached model and disable external research");dry:=f.Bool("dry-run",false,"propose only");steps:=f.Bool("steps",false,"explain and approve each step and repair");web:=f.String("web","","explicit web search query (Brave or keyless)");man:=f.String("man","","local manual name");attempts:=f.Int("attempts",3,"maximum attempts (1-5)");noRecipes:=f.Bool("no-recipes",false,"force generic model planning");modelChoice:=f.String("model","","override local model for this invocation")
+ f:=flag.NewFlagSet("intelli",flag.ContinueOnError);sandbox:=f.Bool("sandbox",false,"isolated shell experiment (bubblewrap, no host writes/network)");noHistory:=f.Bool("no-history",false,"do not persist run metadata");details:=f.Bool("record-details",false,"store sensitive command details locally");session:=f.String("session","","persist named chat context locally");offline:=f.Bool("offline",false,"use cached model and disable external research");dry:=f.Bool("dry-run",false,"propose only");steps:=f.Bool("steps",false,"explain and approve each step and repair");web:=f.String("web","","explicit web search query (Brave or keyless)");man:=f.String("man","","local manual name");attempts:=f.Int("attempts",3,"maximum attempts (1-5)");noRecipes:=f.Bool("no-recipes",false,"force generic model planning");modelChoice:=f.String("model","","override local model for this invocation");knowledge:=f.Bool("knowledge",false,"include matched private local notes in model context")
  if e:=f.Parse(args);e!=nil{return e};goal:=strings.TrimSpace(strings.Join(f.Args()," "));if chat&&goal!=""{return fmt.Errorf("usage: intelli chat [flags]")};if !chat&&goal==""{f.Usage();return fmt.Errorf("usage: intelli [flags] \"goal\" or intelli setup/update/doctor/chat/history/inspect/file/undo")}
  if len(goal)>1600{return fmt.Errorf("goal exceeds 1600 bytes; split the request")}
  if *attempts<1||*attempts>5{return fmt.Errorf("attempts must be 1-5")}
@@ -150,12 +183,13 @@ func run()error{
   }
  },Report:func(s string){fmt.Println(safe(s))},Approve:func(label,s string)bool{if safe(s)!=s {fmt.Println("Script contains unsafe control characters; refusing.");return false};return ask("Approve "+label+"?")},ConfirmGoal:ask}
  runGoal:=func(goal,conversation string)error{
-  if !*noRecipes&&!*sandbox&&*man==""&&*web==""{
+  if !*noRecipes&&!*sandbox&&!*knowledge&&*man==""&&*web==""{
    if names:=business.RouteIntent(goal);len(names)>0{return runRecipes(names,goal,*dry,*steps,*noHistory,*details,*offline)}
   }
   if m==nil{var err error;m,err=infrastructures.StartModelMode(ctx,name,*offline||*sandbox);if err!=nil{return err}}
   deterministic=false
   current:=a;current.Model=m;current.Conversation=conversation
+  if *knowledge{state,err:=infrastructures.OpenState();if err!=nil{return err};current.Knowledge,err=state.KnowledgeContext(goal);if err!=nil{return err}}
   var state infrastructures.State;var record infrastructures.RunRecord;var detail *infrastructures.RunDetail
   if !*noHistory{
    var err error;state,err=infrastructures.OpenState();if err!=nil{return err};mode:="automatic";if *steps{mode="guided"};if *dry{mode="dry-run"};if *sandbox{mode+="-sandbox"}

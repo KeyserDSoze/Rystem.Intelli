@@ -12,7 +12,7 @@ func TestRecipeDryRunAndPinning(t *testing.T){
  for _,name:=range business.RecipeNames(){p,e:=business.GetRecipe(name);if e!=nil{t.Fatal(e)};r:=&sequenceExecutor{};reports:=[]string{};pre:=0
  runner:=business.RecipeRunner{Executor:r,DryRun:true,Preflight:func(context.Context,string)error{pre++;return nil},Report:func(s string){reports=append(reports,s)},Approve:func(string,string)bool{t.Fatal("unexpected approval");return false}}
  if e=runner.Run(context.Background(),p);e!=nil||len(r.scripts)!=0||pre!=len(p.Steps)+1{t.Fatal(e,r.scripts,pre)}
- out:=strings.Join(reports,"\n");if !strings.Contains(out,"sha256sum")||!strings.Contains(out,"24.24.0"){t.Fatal("missing pinned Node")};if name=="openchamber-service"&&(!strings.Contains(out,"--host 127.0.0.1")||!strings.Contains(out,"systemctl --user")||!strings.Contains(out,"cmp -s")){t.Fatal("missing service controls")}
+ out:=strings.Join(reports,"\n");if business.RecipeNeedsNetwork(name)&&(!strings.Contains(out,"sha256sum")||!strings.Contains(out,"24.24.0")){t.Fatal("missing pinned Node")};if name=="openchamber-service"&&(!strings.Contains(out,"--host 127.0.0.1")||!strings.Contains(out,"systemctl --user")||!strings.Contains(out,"cmp -s")){t.Fatal("missing service controls")}
  }
  if _,e:=business.GetRecipe("../node");e==nil{t.Fatal("unknown accepted")}
 }

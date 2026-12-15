@@ -1,0 +1,31 @@
+name: Model benchmark
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/benchmark-checkpoint.txt']
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        model: [lite, nl2sh, coder3, coder7]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: false
+      - run: |
+          bash scripts/setup-runtime.sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Compare repeated actual model output (no generated command execution)
+        env:
+          MODEL: ${{ matrix.model }}
+        run: |
+          go build -o /tmp/intelli-bench ./src/Applications/Intelli.Cli
+          printf 'y\n' | /tmp/intelli-bench benchmark --model "$MODEL" --repeat 2 --complex
