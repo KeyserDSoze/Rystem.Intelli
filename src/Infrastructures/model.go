@@ -21,6 +21,8 @@ import (
 var Models=map[string]string{
  "nl2sh":"ThorOdinson246/nl2sh-1.5b-Q4_K_M:Q4_K_M",
  "lite":"Qwen/Qwen2.5-Coder-0.5B-Instruct-GGUF:Q4_K_M",
+ "coder3":"Qwen/Qwen2.5-Coder-3B-Instruct-GGUF:Q4_K_M",
+ "coder7":"Qwen/Qwen2.5-Coder-7B-Instruct-GGUF:Q4_K_M",
 }
 func configPath()(string,error){p,e:=os.UserConfigDir();return filepath.Join(p,"intelli","model"),e}
 func SaveModel(name string)error{
@@ -43,7 +45,7 @@ func StartModelMode(ctx context.Context,name string,offline bool)(*LocalModel,er
  cmd:=exec.CommandContext(ctx,bin,args...)
  cmd.Stderr=os.Stderr
  if e=cmd.Start();e!=nil{return nil,e}
- m:=&LocalModel{url:url,key:token,client:&http.Client{Timeout:3*time.Minute,Transport:&http.Transport{},CheckRedirect:func(*http.Request,[]*http.Request)error{return http.ErrUseLastResponse}},cmd:cmd,done:make(chan error,1)}
+ m:=&LocalModel{url:url,key:token,client:&http.Client{Timeout:5*time.Minute,Transport:&http.Transport{},CheckRedirect:func(*http.Request,[]*http.Request)error{return http.ErrUseLastResponse}},cmd:cmd,done:make(chan error,1)}
  go func(){m.done<-cmd.Wait();close(m.done)}()
  startup,cancel:=context.WithTimeout(ctx,15*time.Minute);defer cancel()
  tick:=time.NewTicker(time.Second);defer tick.Stop()
@@ -59,7 +61,7 @@ func StartModelMode(ctx context.Context,name string,offline bool)(*LocalModel,er
 func(m *LocalModel)Close(){m.closeOnce.Do(func(){_ = m.cmd.Process.Kill();<-m.done;m.client.CloseIdleConnections()})}
 func(m *LocalModel)Propose(ctx context.Context,prompt string)(domains.Proposal,error){
  var p domains.Proposal
- body,_:=json.Marshal(map[string]any{"messages":[]map[string]string{{"role":"user","content":prompt}},"temperature":0.1,"max_tokens":1200,"response_format":map[string]any{"type":"json_object","schema":proposalSchema()}})
+ body,_:=json.Marshal(map[string]any{"messages":[]map[string]string{{"role":"user","content":prompt}},"temperature":0.0,"max_tokens":1200,"response_format":map[string]any{"type":"json_object","schema":proposalSchema()}})
  req,e:=http.NewRequestWithContext(ctx,"POST",m.url+"/v1/chat/completions",bytes.NewReader(body));if e!=nil{return p,e}
  req.Header.Set("Authorization","Bearer "+m.key);req.Header.Set("Content-Type","application/json")
  r,e:=m.client.Do(req);if e!=nil{return p,e};defer r.Body.Close()

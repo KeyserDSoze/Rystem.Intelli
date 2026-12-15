@@ -35,3 +35,5 @@ The first real OpenChamber planning check failed for both models (#15), although
 Fixed recipe unit tests and CLI dry-run/denial smoke are standard release gates. Separate recipe-acceptance workflow exercises actual installation and rerun plus user service on disposable Ubuntu runner. Do not equate fixed recipe success with the unconstrained model planning benchmark. WSL/ARM64 runtime and bubblewrap acceptance remain separate.
 
 Fixed service acceptance additionally requires service-owned listener and HTTP 2xx, and modifies its own test unit to ensure a differing unit is rejected without overwrite or startup. Dry-run works even with nondefault XDG_CONFIG_HOME and writes no run metadata; actual service installation requires the default path.
+
+Hybrid tests cover complete English/Italian intents, compound goals, rejection of qualifiers/negation, offline download refusal, no-model CLI dry-run and denial, and lazy chat startup. Model profiles are optional and larger models require separate acceptance.

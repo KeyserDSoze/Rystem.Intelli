@@ -16,7 +16,7 @@ import (
  "github.com/KeyserDSoze/Rystem.Intelli/src/Domains"
  "github.com/KeyserDSoze/Rystem.Intelli/src/Infrastructures"
 )
-var version="0.0.8"
+var version="0.0.9"
 func main(){if e:=run();e!=nil{fmt.Fprintln(os.Stderr,"Intelli:",safe(e.Error()));os.Exit(1)}}
 func run()error{
  if len(os.Args)==2 && (os.Args[1]=="--version"||os.Args[1]=="version"){fmt.Println(version);return nil}
@@ -52,20 +52,32 @@ func run()error{
   if ctx.Err()!=nil{return false};fmt.Print(q+" [y/N]: ")
   s,e:=readLine();return e==nil&&(strings.EqualFold(strings.TrimSpace(s),"y")||strings.EqualFold(strings.TrimSpace(s),"s"))
  }
+ runRecipes:=func(names []string,goal string,dry,guided,noHistory,details,offline bool)error{
+  // Resolve and validate every catalog name before any execution.
+  plans:=[]business.Recipe{}
+  for _,name:=range names{
+   p,e:=business.GetRecipe(name);if e!=nil{return e}
+   if offline&&!dry&&business.RecipeNeedsNetwork(name){return fmt.Errorf("offline mode refuses download-capable recipes; use --dry-run or run online")}
+   if name=="openchamber-service"&&!dry{if x:=os.Getenv("XDG_CONFIG_HOME");x!=""&&x!=filepath.Join(os.Getenv("HOME"),".config"){return fmt.Errorf("recipe requires default XDG_CONFIG_HOME for user service")}}
+   for _,s:=range append(append([]domains.Step{},p.Steps...),p.Verify){if e=infrastructures.CheckSyntax(ctx,s.Script);e!=nil{return e}}
+   plans=append(plans,p)
+  }
+  fmt.Println("Fixed plan:",strings.Join(names," -> "))
+  for _,p:=range plans{
+   runner:=business.RecipeRunner{Executor:infrastructures.Shell{},Preflight:infrastructures.CheckSyntax,Report:func(s string){fmt.Println(safe(s))},Approve:func(label,s string)bool{return ask("Approve "+label+"?")},DryRun:dry,Guided:guided,UnattendedReadOnly:true}
+   var state infrastructures.State;var record infrastructures.RunRecord;var detail *infrastructures.RunDetail;var e error
+   if !dry&&!noHistory{state,e=infrastructures.OpenState();if e!=nil{return e};record,e=state.NewRun("recipe-"+p.Name);if e!=nil{return e};if details{detail=&infrastructures.RunDetail{ID:record.ID,Goal:goal};if e=state.SaveDetail(*detail);e!=nil{return e}};runner.Executor=&recordedExecutor{inner:runner.Executor,record:&record,state:state,detail:detail}}
+   e=runner.Run(ctx,p)
+   if !dry&&!noHistory{record.Status="completed";if e!=nil{record.Status="failed"};if saveErr:=state.SaveRun(record);saveErr!=nil{fmt.Fprintln(os.Stderr,"History write failed:",safe(saveErr.Error()))}}
+   if e!=nil{return e}
+   if !dry{fmt.Println("OK — fixed recipe verification passed");if p.Name=="node"{fmt.Println("Use this Node.js in your shell: export PATH=\"$HOME/.local/share/intelli/apps/node-v24.24.0/bin:$PATH\"")}}
+  };return nil
+ }
  if len(os.Args)>1 && os.Args[1]=="recipe"{
   flags:=flag.NewFlagSet("intelli recipe",flag.ContinueOnError);dry:=flags.Bool("dry-run",false,"show fixed plan only");guided:=flags.Bool("steps",false,"approve each fixed step");noHistory:=flags.Bool("no-history",false,"do not persist recipe run metadata")
-  if e:=flags.Parse(os.Args[2:]);e!=nil{return e};if flags.NArg()!=1{return fmt.Errorf("usage: intelli recipe [--dry-run] [--steps] list|node|openchamber|openchamber-service")}
+  if e:=flags.Parse(os.Args[2:]);e!=nil{return e};if flags.NArg()!=1{return fmt.Errorf("usage: intelli recipe [--dry-run] [--steps] list|NAME")}
   name:=flags.Arg(0);if name=="list"{for _,n:=range business.RecipeNames(){fmt.Println(n)};return nil}
-  p,e:=business.GetRecipe(name);if e!=nil{return e}
-  if name=="openchamber-service"&&!*dry{if x:=os.Getenv("XDG_CONFIG_HOME");x!=""&&x!=filepath.Join(os.Getenv("HOME"),".config"){return fmt.Errorf("recipe requires default XDG_CONFIG_HOME for user service")}}
-  runner:=business.RecipeRunner{Executor:infrastructures.Shell{},Preflight:infrastructures.CheckSyntax,Report:func(s string){fmt.Println(safe(s))},Approve:func(label,s string)bool{return ask("Approve "+label+"?")},DryRun:*dry,Guided:*guided}
-  var state infrastructures.State;var record infrastructures.RunRecord
-  if !*dry&&!*noHistory{state,e=infrastructures.OpenState();if e!=nil{return e};record,e=state.NewRun("recipe-"+name);if e!=nil{return e};runner.Executor=&recordedExecutor{inner:runner.Executor,record:&record,state:state}}
-  e=runner.Run(ctx,p)
-  if !*dry&&!*noHistory{record.Status="completed";if e!=nil{record.Status="failed"};if saveErr:=state.SaveRun(record);saveErr!=nil{fmt.Fprintln(os.Stderr,"History write failed:",safe(saveErr.Error()))}}
-  if e!=nil{return e}
-  if !*dry{fmt.Println("OK — fixed recipe verification passed");if name=="node"{fmt.Println("Use this Node.js in your shell: export PATH=\"$HOME/.local/share/intelli/apps/node-v24.24.0/bin:$PATH\"")}}
-  return nil
+  return runRecipes([]string{name},"recipe "+name,*dry,*guided,*noHistory,false,false)
  }
  if len(os.Args)>1 && os.Args[1]=="history"{
   if len(os.Args)>3{return fmt.Errorf("usage: intelli history [RUN_ID]")}
@@ -87,15 +99,22 @@ func run()error{
   if len(os.Args)!=3{return fmt.Errorf("usage: intelli undo REVISION_ID")};state,e:=infrastructures.OpenState();if e!=nil{return e};r,e:=state.Revision(os.Args[2]);if e!=nil{return e}
   if !ask("Restore previous managed file "+safe(r.Name)+"?"){return domains.ErrDeclined};return state.Undo(r.ID)
  }
+ if len(os.Args)>1 && os.Args[1]=="models"{
+  if len(os.Args)!=2{return fmt.Errorf("usage: intelli models")}
+  selected,e:=infrastructures.SelectedModel();if e!=nil{return e}
+  for _,name:=range []string{"nl2sh","lite","coder3","coder7"}{marker:="";if name==selected{marker=" (selected)"};fmt.Println(name+marker+": "+infrastructures.Models[name])};return nil
+ }
  if len(os.Args)>1 && os.Args[1]=="setup"{
-  fmt.Print("1. NL2SH 1.5B (default)\n2. Qwen2.5-Coder 0.5B (experimental)\nChoose [1/2]: ")
-  s,e:=readLine();if e!=nil{return e};name:="nl2sh";switch strings.TrimSpace(s){case "","1":case "2":name="lite";default:return fmt.Errorf("invalid selection")}
+  name:="nl2sh"
+  if len(os.Args)>3{return fmt.Errorf("usage: intelli setup [nl2sh|lite|coder3|coder7]")}
+  if len(os.Args)==3{name=os.Args[2]}else{fmt.Print("1. NL2SH 1.5B (default)\n2. Qwen2.5-Coder 0.5B\n3. Qwen2.5-Coder 3B (experimental)\n4. Qwen2.5-Coder 7B (experimental; more RAM)\nChoose [1/2/3/4]: ");s,e:=readLine();if e!=nil{return e};switch strings.TrimSpace(s){case "","1":case "2":name="lite";case "3":name="coder3";case "4":name="coder7";default:return fmt.Errorf("invalid selection")}}
+  if _,ok:=infrastructures.Models[name];!ok{return fmt.Errorf("unknown model")}
   if !ask("Download/cache model "+infrastructures.Models[name]+" and start local runtime?"){return fmt.Errorf("setup declined")}
   m,e:=infrastructures.StartModel(ctx,name);if e!=nil{return e};defer m.Close();return infrastructures.SaveModel(name)
  }
  chat:=len(os.Args)>1&&os.Args[1]=="chat"
  args:=os.Args[1:];if chat{args=args[1:]}
- f:=flag.NewFlagSet("intelli",flag.ContinueOnError);sandbox:=f.Bool("sandbox",false,"isolated shell experiment (bubblewrap, no host writes/network)");noHistory:=f.Bool("no-history",false,"do not persist run metadata");details:=f.Bool("record-details",false,"store sensitive command details locally");session:=f.String("session","","persist named chat context locally");offline:=f.Bool("offline",false,"use cached model and disable external research");dry:=f.Bool("dry-run",false,"propose only");steps:=f.Bool("steps",false,"explain and approve each step and repair");web:=f.String("web","","explicit web search query (Brave or keyless)");man:=f.String("man","","local manual name");attempts:=f.Int("attempts",3,"maximum attempts (1-5)")
+ f:=flag.NewFlagSet("intelli",flag.ContinueOnError);sandbox:=f.Bool("sandbox",false,"isolated shell experiment (bubblewrap, no host writes/network)");noHistory:=f.Bool("no-history",false,"do not persist run metadata");details:=f.Bool("record-details",false,"store sensitive command details locally");session:=f.String("session","","persist named chat context locally");offline:=f.Bool("offline",false,"use cached model and disable external research");dry:=f.Bool("dry-run",false,"propose only");steps:=f.Bool("steps",false,"explain and approve each step and repair");web:=f.String("web","","explicit web search query (Brave or keyless)");man:=f.String("man","","local manual name");attempts:=f.Int("attempts",3,"maximum attempts (1-5)");noRecipes:=f.Bool("no-recipes",false,"force generic model planning");modelChoice:=f.String("model","","override local model for this invocation")
  if e:=f.Parse(args);e!=nil{return e};goal:=strings.TrimSpace(strings.Join(f.Args()," "));if chat&&goal!=""{return fmt.Errorf("usage: intelli chat [flags]")};if !chat&&goal==""{f.Usage();return fmt.Errorf("usage: intelli [flags] \"goal\" or intelli setup/update/doctor/chat/history/inspect/file/undo")}
  if len(goal)>1600{return fmt.Errorf("goal exceeds 1600 bytes; split the request")}
  if *attempts<1||*attempts>5{return fmt.Errorf("attempts must be 1-5")}
@@ -109,11 +128,12 @@ func run()error{
  if len(research)>1600{research=strings.ToValidUTF8(research[:1600],"")}
  if *details{fmt.Fprintln(os.Stderr,"Detailed history is local but may include sensitive command content and output.")}
  if *sandbox{fmt.Fprintln(os.Stderr,"Isolated shell experiment: no host changes; machine context and AI remain outside isolation.")}else if !*steps&&!*dry{fmt.Fprintln(os.Stderr,"Automatic mode: known read-only commands run unattended; other scripts require review. Use --steps to review everything. Not sandboxed.")}
- name,e:=infrastructures.SelectedModel();if e!=nil{return e}
- m,e:=infrastructures.StartModelMode(ctx,name,*offline||*sandbox);if e!=nil{return e};defer m.Close()
+ name,e:=infrastructures.SelectedModel();if e!=nil{return e};if *modelChoice!=""{name=*modelChoice};if _,ok:=infrastructures.Models[name];!ok{return fmt.Errorf("unknown model; run intelli models")}
+ var m *infrastructures.LocalModel
+ defer func(){if m!=nil{m.Close()}}()
  deterministic:=false
  var executor domains.Executor=infrastructures.Shell{};if *sandbox{executor=infrastructures.Sandbox{}}
- a:=business.Agent{Preflight:infrastructures.CheckSyntax,Offline:*offline,Sandbox:*sandbox,Checker:infrastructures.Checker{},ReviewRequired:business.ReviewRequired,Verified:func(v bool){deterministic=v},Inspector:infrastructures.Machine{},Model:m,Executor:executor,Attempts:*attempts,DryRun:*dry,Guided:*steps,ConfirmRepair:ask,Research:func(ctx context.Context,tool,query string)(string,error){
+ a:=business.Agent{Preflight:infrastructures.CheckSyntax,Offline:*offline,Sandbox:*sandbox,Checker:infrastructures.Checker{},ReviewRequired:business.ReviewRequired,Verified:func(v bool){deterministic=v},Inspector:infrastructures.Machine{},Executor:executor,Attempts:*attempts,DryRun:*dry,Guided:*steps,ConfirmRepair:ask,Research:func(ctx context.Context,tool,query string)(string,error){
   if len(query)>500 || strings.ContainsAny(query,"\r\n") || safe(query)!=query {return "",fmt.Errorf("invalid research query")}
   switch tool{
   case "inspect":
@@ -130,8 +150,12 @@ func run()error{
   }
  },Report:func(s string){fmt.Println(safe(s))},Approve:func(label,s string)bool{if safe(s)!=s {fmt.Println("Script contains unsafe control characters; refusing.");return false};return ask("Approve "+label+"?")},ConfirmGoal:ask}
  runGoal:=func(goal,conversation string)error{
+  if !*noRecipes&&!*sandbox&&*man==""&&*web==""{
+   if names:=business.RouteIntent(goal);len(names)>0{return runRecipes(names,goal,*dry,*steps,*noHistory,*details,*offline)}
+  }
+  if m==nil{var err error;m,err=infrastructures.StartModelMode(ctx,name,*offline||*sandbox);if err!=nil{return err}}
   deterministic=false
-  current:=a;current.Conversation=conversation
+  current:=a;current.Model=m;current.Conversation=conversation
   var state infrastructures.State;var record infrastructures.RunRecord;var detail *infrastructures.RunDetail
   if !*noHistory{
    var err error;state,err=infrastructures.OpenState();if err!=nil{return err};mode:="automatic";if *steps{mode="guided"};if *dry{mode="dry-run"};if *sandbox{mode+="-sandbox"}

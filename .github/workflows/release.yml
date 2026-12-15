@@ -28,6 +28,7 @@ jobs:
       - run: go test ./...
       - run: bash scripts/smoke-operations.sh
       - run: bash scripts/smoke-recipes.sh
+      - run: bash scripts/smoke-hybrid.sh
       - name: Exercise updater against published GitHub release
         env:
           INTELLI_GITHUB_TOKEN: ${{ github.token }}

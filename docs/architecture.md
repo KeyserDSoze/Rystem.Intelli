@@ -37,3 +37,5 @@ Plan preflight checks syntax of all scripts before executing any, rejects narrow
 ADR 0007: explicit model-independent recipe catalog and runner; whole-plan syntax preflight, exact approval, bounded shell execution, pinned private Node and npm package, user-service readiness and listener checks. No implicit routing from arbitrary natural language; no general rollback or model-generated commands in recipe runner. User systemd bus uses the owned /run/user/UID runtime directory.
 
 Fixed recipe runs use metadata history by default, while dry-runs have no side effects; service readiness validates a 2xx response and listener ownership by the service main process or same cgroup.
+
+Hybrid routing consumes complete recognized intents only, chooses fixed catalog plans before runtime startup, and validates all names/scripts before execution. Composite requests are bounded and sequential; no fallback after partial execution. Unrecognized requests use the generic agent. Explicit model profiles include optional larger Qwen models. See ADR 0008.
