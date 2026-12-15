@@ -5,12 +5,15 @@ import (
  "path/filepath"
  "regexp"
  "strings"
+ "strconv"
  "github.com/KeyserDSoze/Rystem.Intelli/src/Domains"
 )
 var checkName=regexp.MustCompile("^[A-Za-z0-9][A-Za-z0-9_.+@:-]{0,127}$")
 func ValidCheck(c domains.Check)bool{
  switch c.Kind{
- case "command","package","service":return checkName.MatchString(c.Target)
+ case "command","package","service","user_service":return checkName.MatchString(c.Target)
+ case "http_loopback":n,e:=strconv.Atoi(c.Target);return e==nil&&n>0&&n<=65535&&strconv.Itoa(n)==c.Target
+ case "node_version":_,e:=ParseVersion(c.Target);return e==nil&&!strings.HasPrefix(c.Target,"v")
  case "file","nonempty_file":
   return len(c.Target)<=512&&filepath.IsAbs(c.Target)&&filepath.Clean(c.Target)==c.Target&&!strings.ContainsAny(c.Target,"\x00\r\n\t")&&c.Target!="/"
  default:return false

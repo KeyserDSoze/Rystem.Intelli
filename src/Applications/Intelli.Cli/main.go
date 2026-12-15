@@ -16,7 +16,7 @@ import (
  "github.com/KeyserDSoze/Rystem.Intelli/src/Domains"
  "github.com/KeyserDSoze/Rystem.Intelli/src/Infrastructures"
 )
-var version="0.0.6"
+var version="0.0.7"
 func main(){if e:=run();e!=nil{fmt.Fprintln(os.Stderr,"Intelli:",safe(e.Error()));os.Exit(1)}}
 func run()error{
  if len(os.Args)==2 && (os.Args[1]=="--version"||os.Args[1]=="version"){fmt.Println(version);return nil}
@@ -98,7 +98,7 @@ func run()error{
  m,e:=infrastructures.StartModelMode(ctx,name,*offline||*sandbox);if e!=nil{return e};defer m.Close()
  deterministic:=false
  var executor domains.Executor=infrastructures.Shell{};if *sandbox{executor=infrastructures.Sandbox{}}
- a:=business.Agent{Offline:*offline,Sandbox:*sandbox,Checker:infrastructures.Checker{},ReviewRequired:business.ReviewRequired,Verified:func(v bool){deterministic=v},Inspector:infrastructures.Machine{},Model:m,Executor:executor,Attempts:*attempts,DryRun:*dry,Guided:*steps,ConfirmRepair:ask,Research:func(ctx context.Context,tool,query string)(string,error){
+ a:=business.Agent{Preflight:infrastructures.CheckSyntax,Offline:*offline,Sandbox:*sandbox,Checker:infrastructures.Checker{},ReviewRequired:business.ReviewRequired,Verified:func(v bool){deterministic=v},Inspector:infrastructures.Machine{},Model:m,Executor:executor,Attempts:*attempts,DryRun:*dry,Guided:*steps,ConfirmRepair:ask,Research:func(ctx context.Context,tool,query string)(string,error){
   if len(query)>500 || strings.ContainsAny(query,"\r\n") || safe(query)!=query {return "",fmt.Errorf("invalid research query")}
   switch tool{
   case "inspect":

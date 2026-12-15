@@ -1,1 +1,1 @@
-Publish v0.0.6 local operations and integration acceptance suite (#14)
+Publish v0.0.7 plan preflight and typed checks (#14 #15)

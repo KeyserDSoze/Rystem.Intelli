@@ -44,13 +44,13 @@ sudo apt install -y git curl ca-certificates libgomp1 libssl3t64
 
 ### 2. Install Intelli from GitHub Releases
 
-See [published releases](https://github.com/KeyserDSoze/Rystem.Intelli/releases) for available versions. The following example installs v0.0.5; run intelli update to obtain the most recent published version. The bootstrap script detects AMD64/ARM64, downloads the matching archive, verifies its SHA-256 checksum and installs the binary in your user's home directory.
+See [published releases](https://github.com/KeyserDSoze/Rystem.Intelli/releases) for available versions. The following example installs v0.0.6; run intelli update to obtain the most recent published version. The bootstrap script detects AMD64/ARM64, downloads the matching archive, verifies its SHA-256 checksum and installs the binary in your user's home directory.
 
 ```bash
 cd ~
 git clone https://github.com/KeyserDSoze/Rystem.Intelli.git
 cd Rystem.Intelli
-bash scripts/bootstrap.sh v0.0.5 --with-runtime
+bash scripts/bootstrap.sh v0.0.6 --with-runtime
 
 export PATH="$HOME/.local/bin:$PATH"
 grep -qxF 'export PATH="$HOME/.local/bin:$PATH"' ~/.bashrc 2>/dev/null || \
@@ -61,7 +61,7 @@ intelli update
 intelli doctor
 ```
 
-If you already cloned the repository, enter the existing checkout and use `git pull --ff-only` instead of cloning again. Before updating, the example version is `0.0.5`; after updating, use `intelli --version` to see the current release. The doctor command does not need the AI runtime.
+If you already cloned the repository, enter the existing checkout and use `git pull --ff-only` instead of cloning again. Before updating, the example version is `0.0.6`; after updating, use `intelli --version` to see the current release. The doctor command does not need the AI runtime.
 
 The --with-runtime option installs the pinned CPU runtime if no existing llama-server is available. Continue with [Choose a model and test Intelli](#choose-a-model-and-test-intelli); see [Install the local AI runtime](#install-the-local-ai-runtime) if runtime installation failed.
 
@@ -172,7 +172,7 @@ intelli --steps "Install Node.js and configure OpenChamber"
 intelli --dry-run "Install Node.js and configure OpenChamber"
 ```
 
-Automatic mode prints planned scripts, executes a small allowlist of read-only commands without per-step approval, asks before any other script, feeds failures back into the model, refreshes the machine state and runs generated verification. Guided mode explains each step in one short sentence, shows exact commands, asks before executing them, explains failures, asks whether to attempt repair, and approves each repair and verification separately. A declined step stops the run; earlier changes are not rolled back. Dry-run never executes generated shell scripts. External tool queries still require approval; native sudo may prompt (cached credentials may not). From v0.0.5 unrecognized or privileged scripts require exact approval even in automatic mode. This is a conservative allowlist, not a sandbox. Use --steps or --dry-run for untrusted or important systems. Prefer host-interpreted typed checks (command, package, service, file, nonempty_file); a generated shell verification exit of zero is not proof of actual success. Even typed checks only prove the selected conditions, not complete goal coverage. Releases through v0.0.3 use the previous always-confirm behavior.
+Automatic mode prints planned scripts, executes a small allowlist of read-only commands without per-step approval, asks before any other script, feeds failures back into the model, refreshes the machine state and runs generated verification. Guided mode explains each step in one short sentence, shows exact commands, asks before executing them, explains failures, asks whether to attempt repair, and approves each repair and verification separately. A declined step stops the run; earlier changes are not rolled back. Dry-run never executes generated shell scripts. External tool queries still require approval; native sudo may prompt (cached credentials may not). From v0.0.5 unrecognized or privileged scripts require exact approval even in automatic mode. This is a conservative allowlist, not a sandbox. Use --steps or --dry-run for untrusted or important systems. Prefer host-interpreted typed checks (command, package, service, user_service, file, nonempty_file, http_loopback, node_version); a generated shell verification exit of zero is not proof of actual success. Even typed checks only prove the selected conditions, not complete goal coverage. Releases through v0.0.3 use the previous always-confirm behavior.
 
 ## Local operations (v0.0.6)
 
@@ -241,3 +241,7 @@ Report reproducible errors through [GitHub Issues](https://github.com/KeyserDSoz
 
 Follow AGENTS.md, adr/ and docs/. Work directly on main, tracked by [issues](https://github.com/KeyserDSoze/Rystem.Intelli/issues). Go 1.23+. Run go test ./... and go vet ./.... Use scripts/build.sh to produce Linux amd64/arm64 archives. See docs/testing.md for acceptance requirements. To build the CLI from source: `go build -o intelli ./src/Applications/Intelli.Cli`.
 
+
+### Plan preflight (v0.0.7)
+
+Before running any step, Intelli checks the Bash syntax of the whole plan and rejects some known bad patterns, including direct download-to-shell pipelines and scoped npm packages passed to APT. Local-only OpenChamber service goals additionally require an explicit loopback bind, npm package installation and user-unit commands. These checks are deliberately narrow and not a shell security parser. Static application hints use the official documentation; the small models may still fail complex planning and Intelli stops rather than pretending success. Typed checks can verify a user service, minimum Node.js version and loopback HTTP status.

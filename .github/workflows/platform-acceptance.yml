@@ -46,11 +46,7 @@ jobs:
       - name: Verify no host fallback when isolation is unavailable
         env:
           INTELLI_SANDBOX_FAIL_CLOSED: "1"
-        run: go test ./src/Infrastructures -run '^TestSandboxFailClosedOnUnavailableNamespace
-        env:
-          INTELLI_REAL_SANDBOX: "1"
-        run: go test ./src/Infrastructures -run '^TestRealSandboxIsolation$' -v -count=1
- -v -count=1
+        run: go test ./src/Infrastructures -run '^TestSandboxFailClosedOnUnavailableNamespace$' -v -count=1
       - name: Actual namespace isolation (fail if unavailable)
         env:
           INTELLI_REAL_SANDBOX: "1"

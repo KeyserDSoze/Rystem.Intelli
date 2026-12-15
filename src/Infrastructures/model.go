@@ -82,7 +82,7 @@ func decodeProposal(body io.Reader)(domains.Proposal,error){
 func proposalSchema()map[string]any{
  s:=map[string]any{"type":"string"}
  step:=map[string]any{"type":"object","properties":map[string]any{"script":s,"explanation":s},"required":[]string{"script","explanation"},"additionalProperties":false}
- check:=map[string]any{"type":"object","properties":map[string]any{"kind":map[string]any{"type":"string","enum":[]string{"command","package","service","file","nonempty_file"}},"target":s},"required":[]string{"kind","target"},"additionalProperties":false}
+ check:=map[string]any{"type":"object","properties":map[string]any{"kind":map[string]any{"type":"string","enum":[]string{"command","package","service","user_service","file","nonempty_file","http_loopback","node_version"}},"target":s},"required":[]string{"kind","target"},"additionalProperties":false}
  return map[string]any{"type":"object","properties":map[string]any{"steps":map[string]any{"type":"array","items":step},"checks":map[string]any{"type":"array","items":check},"script":s,"explanation":s,"error_explanation":s,"verify":s,"verification_explanation":s,"tool":s,"query":s},"additionalProperties":false}
 }
 

@@ -1,1 +1,1 @@
-Verify sandbox fail-closed and distro smoke (#14)
+Corrected fail-closed sandbox acceptance (#16)

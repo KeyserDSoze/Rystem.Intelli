@@ -29,5 +29,4 @@ jobs:
       - name: Actual inference (never execute generated commands)
         env:
           INTELLI_REAL_MODEL: ${{ matrix.model }}
-        run: go test ./src/Infrastructures -run '^(TestRealModelDryRun|TestCachedModelOffline) -v -count=1 -timeout 25m
- -v -count=1 -timeout 25m
+        run: go test ./src/Infrastructures -run '^(TestRealModelDryRun|TestCachedModelOffline)$' -v -count=1 -timeout 25m

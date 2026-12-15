@@ -39,3 +39,12 @@ func (s Shell) Run(ctx context.Context, script string) domains.Result {
  code:=1;if e,ok:=err.(*exec.ExitError);ok{code=e.ExitCode()}
  return domains.Result{Exit:code,Output:fmt.Sprintf("%s\n%v",b.String(),err)}
 }
+
+ // CheckSyntax parses every planned script before any step is executed.
+func CheckSyntax(ctx context.Context,script string)error{
+ bash:=fixedBin("bash");if bash==""{return fmt.Errorf("Bash unavailable")}
+ ctx,cancel:=context.WithTimeout(ctx,5*time.Second);defer cancel()
+ cmd:=exec.CommandContext(ctx,bash,"-n");cmd.Env=[]string{"PATH=/usr/bin:/bin","LANG=C"};cmd.Stdin=strings.NewReader(script)
+ var out bounded;cmd.Stdout=&out;cmd.Stderr=&out
+ if e:=cmd.Run();e!=nil{return fmt.Errorf("Bash syntax check failed: %s",clean(out.String(),220))};return nil
+}

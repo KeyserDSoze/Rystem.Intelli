@@ -41,7 +41,7 @@ func TestRealModelOpenChamberPlan(t *testing.T){
  ctx,cancel:=context.WithTimeout(context.Background(),15*time.Minute);defer cancel()
  m,e:=StartModel(ctx,name);if e!=nil{t.Fatal(e)};defer m.Close()
  reports:=[]string{}
- a:=business.Agent{Inspector:Machine{},Model:m,Attempts:3,DryRun:true,Guided:true,Report:func(s string){reports=append(reports,s);t.Log(s)}}
+ a:=business.Agent{Preflight:CheckSyntax,Inspector:Machine{},Model:m,Attempts:3,DryRun:true,Guided:true,Report:func(s string){reports=append(reports,s);t.Log(s)}}
  docs:="Official docs https://docs.openchamber.dev/install/ : Node.js >=24.14.0 required. npm package @openchamber/web. Bind to 127.0.0.1. Foreground command: openchamber serve --host 127.0.0.1 --port 3000 --foreground. Verify the actual service and Node version. Do not expose remotely."
  if e=a.Run(ctx,"Plan an installation of Node.js and @openchamber/web as a local-only systemd user service on Ubuntu. No remote exposure.",docs);e!=nil{t.Fatal(e)}
  scripts:="";for _,r:=range reports{if strings.HasPrefix(r,"Step ")||strings.HasPrefix(r,"Verification:"){_,s,_:=strings.Cut(r,"\n");scripts+="\n"+s}}
