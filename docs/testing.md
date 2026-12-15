@@ -9,3 +9,7 @@ Updater tests cover numeric versions, published prereleases/drafts, incomplete r
 The release workflow also runs scripts/smoke-update.sh on a disposable directory. It builds the current updater with an artificial old version 0.0.0, checks availability without modifying its hash, installs an actual published GitHub release, executes the new binary to confirm its version, and verifies that the local model selection is untouched. No model is downloaded or started. This requires at least one previous release and live GitHub access.
 
 The real update smoke uses the workflow's short-lived GitHub token for release listing to avoid shared-runner anonymous API limits. The token is not sent to asset downloads; unit tests verify this distinction.
+
+## Windows WSL 2 acceptance
+
+The README documents a manual trial on Ubuntu 24.04 under WSL 2. Verify the steps on an actual Windows host: bootstrap, PATH across terminal restarts, CPU runtime build with HTTPS, model setup, doctor, dry-run, approved read-only execution and self-update. Record WSL version and distribution name; verify systemd only where enabled. Do not claim WSL certification until evidence is recorded in #7 / #10.

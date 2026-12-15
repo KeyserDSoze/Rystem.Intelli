@@ -1,1 +1,1 @@
-v0.0.3 updater API authentication checkpoint (#9)
+v0.0.3 documentation checkpoint: Ubuntu and WSL installation (#10)

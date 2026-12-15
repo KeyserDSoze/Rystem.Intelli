@@ -1,20 +1,151 @@
 # Rystem.Intelli
 
-Experimental local-first Linux administration agent. Ubuntu first; other distributions are planned. Do not run on production systems until real acceptance tests pass.
+Experimental local-first Linux administration agent. Turn natural-language requests into reviewed Bash scripts, use local machine context and research tools, and verify or repair the result. No cloud inference or GPU is required.
+
+> **Experimental:** Ubuntu is the first target; Windows through Ubuntu on WSL 2 is a documented trial environment, not yet an end-to-end certified platform. Do not run generated scripts on production systems. Native Windows executables are not provided.
+
+## Quick start
+
+- [Ubuntu (native Linux)](#ubuntu-native-linux)
+- [Windows (Ubuntu on WSL 2)](#windows-ubuntu-on-wsl-2)
+- [Install the local AI runtime](#install-the-local-ai-runtime)
+- [Choose a model and test Intelli](#choose-a-model-and-test-intelli)
+- [Updates](#updates)
+- [Troubleshooting](#troubleshooting)
+
+### Requirements
+
+Linux AMD64 (x86_64) or ARM64 (aarch64), a normal user account, Bash, Internet access for the initial download, and a CPU build of llama.cpp. Ubuntu 24.04 LTS is recommended for the first trial. A dedicated GPU, Python, Go and an API subscription are not required to run the released CLI. Allow several GB of free disk space for the runtime, build files and model; 4 GB of available RAM is a practical starting point, not a measured minimum. The runtime and model are not yet bundled in the Intelli release.
+
+## Ubuntu (native Linux)
+
+Run the following commands in an Ubuntu Bash terminal as a normal user. Only APT needs sudo.
+
+### 1. Install prerequisites
+
+```bash
+sudo apt update
+sudo apt install -y git curl ca-certificates build-essential cmake pkg-config libssl-dev libcurl4-openssl-dev
+```
+
+### 2. Install Intelli from GitHub Releases
+
+See [published releases](https://github.com/KeyserDSoze/Rystem.Intelli/releases) for available versions. The following example installs v0.0.3. The bootstrap script detects AMD64/ARM64, downloads the matching archive, verifies its SHA-256 checksum and installs the binary in your user's home directory.
+
+```bash
+cd ~
+git clone https://github.com/KeyserDSoze/Rystem.Intelli.git
+cd Rystem.Intelli
+bash scripts/bootstrap.sh v0.0.3
+
+export PATH="$HOME/.local/bin:$PATH"
+grep -qxF 'export PATH="$HOME/.local/bin:$PATH"' ~/.bashrc 2>/dev/null || \
+  echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.bashrc
+
+intelli --version
+intelli doctor
+```
+
+If you already cloned the repository, enter the existing checkout and use `git pull --ff-only` instead of cloning again. Expected version for this example: `0.0.3`. The doctor command does not need the AI runtime.
+
+Continue with [Install the local AI runtime](#install-the-local-ai-runtime).
+
+## Windows (Ubuntu on WSL 2)
+
+### 1. Enable WSL and install Ubuntu
+
+On Windows 11 (or a supported Windows 10 version), open **PowerShell as Administrator**. List distributions if necessary and install Ubuntu 24.04:
+
+```powershell
+wsl --list --online
+wsl --install -d Ubuntu-24.04
+```
+
+Restart Windows if prompted. Launch Ubuntu from the Start menu and complete the initial Linux username/password setup. If Ubuntu is already installed, do not reinstall it. Check the installed distribution name and WSL version in PowerShell:
+
+```powershell
+wsl --list --verbose
+```
+
+The Ubuntu distribution should report version 2. If it reports version 1, use `wsl --set-version Ubuntu-24.04 2` with the exact installed distribution name. To open Ubuntu from PowerShell:
+
+```powershell
+wsl -d Ubuntu-24.04
+```
+
+### 2. Install Intelli inside Ubuntu
+
+**From this point, run Bash commands in the Ubuntu terminal, not PowerShell.** Follow [Ubuntu steps 1–2](#ubuntu-native-linux), then [Install the local AI runtime](#install-the-local-ai-runtime) and [Choose a model and test Intelli](#choose-a-model-and-test-intelli). The Linux binary and model run inside WSL; there is no separate Windows installer. Keep the source, runtime and model in the Linux home directory.
+
+Once installed, you can invoke Intelli from PowerShell without opening a separate terminal:
+
+```powershell
+wsl -d Ubuntu-24.04 -- bash -lc '~/.local/bin/intelli doctor'
+```
+
+Use the actual distribution name from `wsl --list --verbose` if it differs.
+
+### 3. WSL-specific considerations
+
+- Intelli sees Linux/WSL resources rather than the full Windows host; WSL memory and CPU limits can affect inference.
+- Before requesting a systemd service, check `ps -p 1 -o comm=` inside Ubuntu. If it is not systemd, follow [Microsoft's systemd configuration guide](https://learn.microsoft.com/windows/wsl/systemd) and restart WSL. Services do not automatically keep a WSL instance alive, and Linux service startup is not equivalent to Windows boot startup.
+- WSL is not a security sandbox: scripts can access mounted Windows files such as `/mnt/c`. Review generated scripts, and prefer an isolated test distro or VM.
+- Official reference: [Install WSL](https://learn.microsoft.com/windows/wsl/install).
+
+## Install the local AI runtime
+
+Skip the build if a compatible `llama-server` with HTTPS/Hugging Face support is already on your Linux PATH. Otherwise, in native Ubuntu or WSL Ubuntu, build the CPU runtime once:
+
+```bash
+cd ~
+git clone --depth 1 https://github.com/ggml-org/llama.cpp.git
+cd llama.cpp
+
+cmake -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF -DLLAMA_OPENSSL=ON
+cmake --build build --config Release --target llama-server -j 2
+
+mkdir -p "$HOME/.local/bin"
+install -m 755 build/bin/llama-server "$HOME/.local/bin/llama-server"
+export PATH="$HOME/.local/bin:$PATH"
+
+command -v llama-server
+llama-server --version
+```
+
+The OpenSSL development package enables HTTPS support in current upstream builds. Older llama.cpp versions may use a different HTTP backend. See the [official CPU build instructions](https://github.com/ggml-org/llama.cpp/blob/master/docs/build.md#cpu-build). Upstream also publishes [prebuilt binaries](https://github.com/ggml-org/llama.cpp/releases); select a Linux CPU archive matching your architecture and retain any required shared libraries. The source-build example follows upstream and is not pinned to a validated runtime revision yet.
+
+## Choose a model and test Intelli
+
+```bash
+intelli setup
+```
+
+Choose `1` for NL2SH 1.5B (default, shell-oriented) or `2` for Qwen2.5-Coder 0.5B (experimental, lower-memory). Confirm the download with `y`. The first run downloads the GGUF model from Hugging Face through llama.cpp. Model files are cached locally. Neither model has completed full agent-quality acceptance yet.
+
+Start with a read-only diagnostic and a dry run:
+
+```bash
+intelli doctor
+intelli doctor "Install Node.js"
+intelli --dry-run "Show me the available disk space"
+intelli "Show me the available disk space"
+```
+
+Review the exact execution and verification scripts, and approve with `y` only if they match the request. The final confirmation checks whether the observed result actually satisfies the goal. After this works, try a more involved request on a disposable test system:
+
+```bash
+intelli --dry-run "Install Node.js and configure an OpenChamber service"
+intelli "Install Node.js and verify its version"
+```
 
 ## Usage
 
-Install a CPU build of [llama.cpp](https://github.com/ggml-org/llama.cpp) exposing llama-server on PATH. Download the matching release archive and SHA256SUMS, verify the archive, extract it, run bash install.sh, and ensure ~/.local/bin is on PATH. Alternatively, review and run scripts/bootstrap.sh v0.0.3 to download and verify the experimental release archive. From source use go build -o intelli ./src/Applications/Intelli.Cli.
-
-    intelli update --check
-    intelli update
-    intelli doctor
-    intelli doctor "Install Node.js"
-    intelli setup
-    intelli --dry-run "Install Node.js and configure an OpenChamber service"
-    intelli "Install Node.js and configure an OpenChamber service"
-    intelli --man systemctl "Diagnose my service"
-    intelli --web "Ubuntu OpenChamber official installation" "Install OpenChamber"
+```bash
+intelli "Diagnose why nginx is not starting"
+intelli --man systemctl "Diagnose my service"
+intelli --web "Ubuntu OpenChamber official installation" "Install OpenChamber"
+intelli --attempts 5 "Fix my application service"
+```
 
 Setup offers NL2SH 1.5B and experimental Qwen2.5-Coder 0.5B. Model files are cached by llama.cpp. No cloud inference. Initial model download needs Internet; search is optional (BRAVE_SEARCH_API_KEY) and requires explicit query approval. The agent can request local manuals, approved Brave searches, and approved HTTPS fetches from a fixed official-documentation host allowlist during planning and repair (three research calls max). Search supplies snippets, and HTML retrieval extracts bounded plain text; these are not guaranteed complete or accurate.
 
@@ -22,12 +153,33 @@ Every proposal (including research and repair turns) receives a fresh local mach
 
 Every generated execution and verification script requires user review. The shell is not sandboxed. Never run Intelli as root; sudo prompts are native. Repair attempts are bounded; partial changes may remain. An OK requires the execution and verification exit codes plus explicit user confirmation. Neither a small model nor syntax checks can guarantee safety.
 
-## Development
-
-Follow AGENTS.md, adr/ and docs/. Work directly on main, tracked by [issues](https://github.com/KeyserDSoze/Rystem.Intelli/issues). Go 1.23+. Run go test ./... and go vet ./.... Use scripts/build.sh to produce Linux amd64/arm64 archives. See docs/testing.md for acceptance requirements.
-
 ## Updates
 
 From v0.0.3, `intelli update` upgrades the running user-owned executable from the highest numeric published GitHub release, including experimental prereleases. `intelli update --check` only checks availability. It does not load AI or alter models and settings. HTTPS downloads are restricted to official GitHub endpoints; the archive SHA-256 is checked against the release checksum and its executable architecture is validated before same-directory atomic replacement. Checksums are not independent signatures. No sudo or downgrade. For v0.0.1/v0.0.2, or a root-owned installation, use the appropriate installer instead. If a crashed update leaves an update-lock directory, remove it only after confirming no update is running. Internet access is necessary for update commands.
 
 The update command normally needs no GitHub account or token. If GitHub's anonymous API limit or access policy returns HTTP 403/429, retry later or set an optional read-only `INTELLI_GITHUB_TOKEN` for the release-list request. It is not sent to archive download endpoints or the model.
+
+```bash
+intelli update --check
+intelli update
+intelli --version
+```
+
+## Troubleshooting
+
+| Symptom | What to check |
+| --- | --- |
+| `intelli: command not found` | `export PATH="$HOME/.local/bin:$PATH"`; check `ls -l ~/.local/bin/intelli`. |
+| `llama-server` missing | Install the Linux AI runtime and check `command -v llama-server`. |
+| Model download or HTTPS error | Check network access, disk space, CA certificates and runtime HTTPS support. Retry `intelli setup`. |
+| Runtime startup fails or is killed | Run `intelli doctor`; check available memory and try model 2. |
+| Invalid AI response | Try a simpler prompt with `--dry-run` or switch models using `intelli setup`. |
+| WSL systemd unavailable | Check PID 1 and follow the Microsoft systemd guide above. |
+| Update API HTTP 403/429 | Retry later; see the optional token guidance above. |
+
+Report reproducible errors through [GitHub Issues](https://github.com/KeyserDSoze/Rystem.Intelli/issues). Include Intelli and llama.cpp versions, Linux distro, architecture, selected model, and sanitized error output. Do not publish passwords, private logs, tokens or keys.
+
+## Development
+
+Follow AGENTS.md, adr/ and docs/. Work directly on main, tracked by [issues](https://github.com/KeyserDSoze/Rystem.Intelli/issues). Go 1.23+. Run go test ./... and go vet ./.... Use scripts/build.sh to produce Linux amd64/arm64 archives. See docs/testing.md for acceptance requirements. To build the CLI from source: `go build -o intelli ./src/Applications/Intelli.Cli`.
+
