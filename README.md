@@ -1,5 +1,21 @@
 # Rystem.Intelli
 
-Local-first Linux administration agent. Ubuntu first.
+Experimental local-first Linux administration agent. Ubuntu first; other distributions are planned. Do not run on production systems until real acceptance tests pass.
 
-Development: main, issue-driven. See [feature #1](https://github.com/KeyserDSoze/Rystem.Intelli/issues/1).
+## Usage
+
+Install a CPU build of [llama.cpp](https://github.com/ggml-org/llama.cpp) exposing llama-server on PATH. Download the matching release archive and SHA256SUMS, verify the archive, extract it, run bash install.sh, and ensure ~/.local/bin is on PATH. From source use go build -o intelli ./src/Applications/Intelli.Cli.
+
+    intelli setup
+    intelli --dry-run "Install Node.js and configure an OpenChamber service"
+    intelli "Install Node.js and configure an OpenChamber service"
+    intelli --man systemctl "Diagnose my service"
+    intelli --web "Ubuntu OpenChamber official installation" "Install OpenChamber"
+
+Setup offers NL2SH 1.5B and experimental Qwen2.5-Coder 0.5B. Model files are cached by llama.cpp. No cloud inference. Initial model download needs Internet; search is optional (BRAVE_SEARCH_API_KEY) and requires explicit query approval. Search supplies snippets, not full-page retrieval; manuals are local. Automatic selection of research tools is future work.
+
+Every generated execution and verification script requires user review. The shell is not sandboxed. Never run Intelli as root; sudo prompts are native. Repair attempts are bounded; partial changes may remain. An OK requires the execution and verification exit codes plus explicit user confirmation. Neither a small model nor syntax checks can guarantee safety.
+
+## Development
+
+Follow AGENTS.md, adr/ and docs/. Work directly on main, tracked by [issues](https://github.com/KeyserDSoze/Rystem.Intelli/issues). Go 1.23+. Run go test ./... and go vet ./.... Use scripts/build.sh to produce Linux amd64/arm64 archives. See docs/testing.md for acceptance requirements.
