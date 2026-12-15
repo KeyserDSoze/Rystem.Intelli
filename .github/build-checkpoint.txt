@@ -1,1 +1,1 @@
-v0.0.1 research tool loop checkpoint
+v0.0.1 release candidate checkpoint

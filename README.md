@@ -4,7 +4,7 @@ Experimental local-first Linux administration agent. Ubuntu first; other distrib
 
 ## Usage
 
-Install a CPU build of [llama.cpp](https://github.com/ggml-org/llama.cpp) exposing llama-server on PATH. Download the matching release archive and SHA256SUMS, verify the archive, extract it, run bash install.sh, and ensure ~/.local/bin is on PATH. From source use go build -o intelli ./src/Applications/Intelli.Cli.
+Install a CPU build of [llama.cpp](https://github.com/ggml-org/llama.cpp) exposing llama-server on PATH. Download the matching release archive and SHA256SUMS, verify the archive, extract it, run bash install.sh, and ensure ~/.local/bin is on PATH. Alternatively, review and run scripts/bootstrap.sh v0.0.1 to download and verify the experimental release archive. From source use go build -o intelli ./src/Applications/Intelli.Cli.
 
     intelli setup
     intelli --dry-run "Install Node.js and configure an OpenChamber service"

@@ -1,6 +1,9 @@
 name: Publish versioned release
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/release-checkpoint.txt']
 permissions:
   contents: read
 concurrency:
