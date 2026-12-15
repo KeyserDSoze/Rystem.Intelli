@@ -17,6 +17,19 @@ Experimental local-first Linux administration agent. Turn natural-language reque
 
 Linux AMD64 (x86_64) or ARM64 (aarch64), a normal user account, Bash, Internet access for the initial download, and a CPU build of llama.cpp. Ubuntu 24.04 LTS is recommended for the first trial. A dedicated GPU, Python, Go and an API subscription are not required to run the released CLI. Allow several GB of free disk space for the runtime, build files and model; 4 GB of available RAM is a practical starting point, not a measured minimum. The runtime installer downloads a pinned official CPU build; the runtime and model weights are not embedded in the Intelli release.
 
+## Quick installer (Ubuntu 24.04 / WSL 2)
+
+Review and run the standalone installer, which chooses the highest numeric published release (including prereleases), verifies the checksum and installs the pinned CPU runtime. No clone is required. The optional --deps explicitly installs Ubuntu/Debian prerequisites via APT; --setup starts interactive model selection. Existing Intelli binaries are not overwritten.
+
+```bash
+curl -fsSLo get-intelli.sh https://raw.githubusercontent.com/KeyserDSoze/Rystem.Intelli/main/scripts/get-intelli.sh
+bash get-intelli.sh --deps --setup
+export PATH="$HOME/.local/bin:$PATH"
+intelli --version
+```
+
+If the anonymous GitHub API refuses the release list, pass --version v0.0.5 (or another published release) to the installer. Read the script before running it. The model download requires network access.
+
 ## Ubuntu (native Linux)
 
 Run the following commands in an Ubuntu Bash terminal as a normal user. Only APT needs sudo.

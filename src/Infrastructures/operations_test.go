@@ -69,3 +69,15 @@ func TestInstalledNativePackageCheck(t *testing.T){
  c:=Checker{};if r:=c.Check(context.Background(),domains.Check{Kind:"package",Target:"bash"});r.Exit!=0{t.Fatal(r)}
  if r:=c.Check(context.Background(),domains.Check{Kind:"package",Target:"intelli-nonexistent-fixture"});r.Exit==0{t.Fatal("missing package passed")}
 }
+
+func TestSandboxFailClosedOnUnavailableNamespace(t *testing.T){
+ if os.Getenv("INTELLI_SANDBOX_FAIL_CLOSED")==""{t.Skip("opt-in namespace probe")}
+ ctx:=context.Background();s:=Sandbox{Timeout:5*time.Second}
+ if e:=s.Probe(ctx);e!=nil{
+  marker:=filepath.Join(t.TempDir(),"host-write")
+  r:=s.Run(ctx,"touch "+marker)
+  if r.Exit==0{t.Fatal("sandbox unexpectedly executed")}
+  if _,e=os.Stat(marker);!os.IsNotExist(e){t.Fatal("sandbox fell back to host",e)}
+  t.Log("kernel declined namespace setup; no host fallback")
+ }
+}

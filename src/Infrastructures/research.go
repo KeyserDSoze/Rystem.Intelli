@@ -33,7 +33,7 @@ func Search(ctx context.Context,q string)(string,error){
  return s.String(),nil
 }
 
-var docHosts=map[string]bool{"docs.kernel.org":true,"man7.org":true,"docs.fedoraproject.org":true,"wiki.archlinux.org":true,"wiki.alpinelinux.org":true,"www.debian.org":true,"documentation.ubuntu.com":true,"help.ubuntu.com":true,"manpages.ubuntu.com":true,"docs.docker.com":true,"nodejs.org":true,"docs.github.com":true,"www.freedesktop.org":true}
+var docHosts=map[string]bool{"docs.openchamber.dev":true,"opencode.ai":true,"docs.kernel.org":true,"man7.org":true,"docs.fedoraproject.org":true,"wiki.archlinux.org":true,"wiki.alpinelinux.org":true,"www.debian.org":true,"documentation.ubuntu.com":true,"help.ubuntu.com":true,"manpages.ubuntu.com":true,"docs.docker.com":true,"nodejs.org":true,"docs.github.com":true,"www.freedesktop.org":true}
 var hiddenHTML=regexp.MustCompile("(?is)<(script|style)[^>]*>.*?</(script|style)>")
 var tags=regexp.MustCompile("(?s)<[^>]*>")
 func Documentation(ctx context.Context,raw string)(string,error){

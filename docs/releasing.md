@@ -7,3 +7,5 @@ Users of v0.0.3 or later can use intelli update. Earlier releases require one ma
 Release candidates also exercise the self-updater against a real previously published release in a temporary directory, before publishing the next tag.
 
 Release archives include setup-runtime.sh. The optional install.sh --with-runtime downloads the pinned CPU runtime; bootstrap.sh VERSION --with-runtime does the same from the checkout. Runtime weights and models remain separate from the CLI archive.
+
+Standalone scripts/get-intelli.sh installs the latest numeric published release or an explicit tag (v0.0.5+), verifies checksums, and invokes the packaged runtime installer. Optional --deps and --setup are explicit. Existing installations use intelli update.

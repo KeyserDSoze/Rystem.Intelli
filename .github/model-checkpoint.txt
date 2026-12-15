@@ -1,1 +1,1 @@
-Verify shipped runtime installer and both real models (#12 #13)
+Repeat actual diagnostic dry-runs on v0.0.6 (#14)
