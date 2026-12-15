@@ -43,3 +43,5 @@ Hybrid routing consumes complete recognized intents only, chooses fixed catalog 
 Opt-in knowledge stores bounded private notes and completed recorded-run excerpts; token-overlap retrieval is local and is inserted into the generic prompt as untrusted evidence. It is not fine-tuning, authorization or command replay. The model benchmark bypasses deterministic routing and uses dry-run only.
 
 The generic model may suggest a fixed recipe only before any execution, when enabled; the user explicitly confirms full scope and reviews its fixed actions. No fallback on denial or failure. A foreground managed-service monitor uses fixed health verification and at most one reviewed restart; no daemon, arbitrary-service restart or automatic installation.
+
+The native ARM64 runtime, basic lite inference and private Node installation are now accepted (v0.0.9); the ARM64 application service and real WSL acceptance remain open. Model-assisted recipe suggestions are reviewed before execution, and generic benchmark results remain independent.

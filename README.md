@@ -29,7 +29,7 @@ export PATH="$HOME/.local/bin:$PATH"
 intelli --version
 ```
 
-If the anonymous GitHub API refuses the release list, pass --version v0.0.5 (or another published release) to the installer. Read the script before running it. The model download requires network access.
+If the anonymous GitHub API refuses the release list, pass --version v0.0.9 (or another published release) to the installer. Read the script before running it. The model download requires network access.
 
 ## Ubuntu (native Linux)
 
@@ -44,13 +44,13 @@ sudo apt install -y git curl ca-certificates libgomp1 libssl3t64
 
 ### 2. Install Intelli from GitHub Releases
 
-See [published releases](https://github.com/KeyserDSoze/Rystem.Intelli/releases) for available versions. The following example installs v0.0.6; run intelli update to obtain the most recent published version. The bootstrap script detects AMD64/ARM64, downloads the matching archive, verifies its SHA-256 checksum and installs the binary in your user's home directory.
+See [published releases](https://github.com/KeyserDSoze/Rystem.Intelli/releases) for available versions. The following example installs v0.0.9; run intelli update to obtain the most recent published version. The bootstrap script detects AMD64/ARM64, downloads the matching archive, verifies its SHA-256 checksum and installs the binary in your user's home directory.
 
 ```bash
 cd ~
 git clone https://github.com/KeyserDSoze/Rystem.Intelli.git
 cd Rystem.Intelli
-bash scripts/bootstrap.sh v0.0.6 --with-runtime
+bash scripts/bootstrap.sh v0.0.9 --with-runtime
 
 export PATH="$HOME/.local/bin:$PATH"
 grep -qxF 'export PATH="$HOME/.local/bin:$PATH"' ~/.bashrc 2>/dev/null || \
@@ -61,7 +61,7 @@ intelli update
 intelli doctor
 ```
 
-If you already cloned the repository, enter the existing checkout and use `git pull --ff-only` instead of cloning again. Before updating, the example version is `0.0.6`; after updating, use `intelli --version` to see the current release. The doctor command does not need the AI runtime.
+If you already cloned the repository, enter the existing checkout and use `git pull --ff-only` instead of cloning again. Before updating, the example version is `0.0.9`; after updating, use `intelli --version` to see the current release. The doctor command does not need the AI runtime.
 
 The --with-runtime option installs the pinned CPU runtime if no existing llama-server is available. Continue with [Choose a model and test Intelli](#choose-a-model-and-test-intelli); see [Install the local AI runtime](#install-the-local-ai-runtime) if runtime installation failed.
 
@@ -117,7 +117,7 @@ export PATH="$HOME/.local/bin:$PATH"
 llama-server --version
 ```
 
-This installs official llama.cpp b13335 CPU archives for AMD64 or ARM64, verifies upstream SHA-256, preserves shared libraries and validates the executable before activating it. Existing llama-server installations are not overwritten. If the prebuilt binary is incompatible with your distribution, use the manual source-build fallback below. Ubuntu 24.04 is the intended target; ARM64 and WSL acceptance remain open.
+This installs official llama.cpp b13335 CPU archives for AMD64 or ARM64, verifies upstream SHA-256, preserves shared libraries and validates the executable before activating it. Existing llama-server installations are not overwritten. If the prebuilt binary is incompatible with your distribution, use the manual source-build fallback below. Ubuntu 24.04 AMD64 and ARM64 have passed runtime and basic inference acceptance; WSL and ARM64 OpenChamber service acceptance remain open.
 
 For the source-build fallback (not needed for the prebuilt installer):
 
@@ -146,7 +146,7 @@ The OpenSSL development package enables HTTPS support in current upstream builds
 intelli setup
 ```
 
-Choose `1` for NL2SH 1.5B (default, shell-oriented) or `2` for Qwen2.5-Coder 0.5B (experimental, lower-memory). Confirm the download with `y`. The first run downloads the GGUF model from Hugging Face through llama.cpp. Model files are cached locally. Neither model has completed full agent-quality acceptance yet.
+Choose `1` for NL2SH 1.5B (default), `2` for Qwen2.5-Coder 0.5B (lower-memory), `3` for Qwen2.5-Coder 3B or `4` for Qwen2.5-Coder 7B (larger experimental profiles). Confirm with `y` or `s`. The first run downloads GGUF weights through llama.cpp and caches them locally. Full generic-agent quality acceptance remains open. The 4 GB RAM starting point applies to small models, not the larger profiles.
 
 Start with a read-only diagnostic and a dry run (the --steps flag is available from v0.0.4):
 
@@ -205,7 +205,7 @@ intelli --web "Ubuntu OpenChamber official installation" "Install OpenChamber"
 intelli --attempts 5 "Fix my application service"
 ```
 
-Setup offers NL2SH 1.5B and experimental Qwen2.5-Coder 0.5B. Model files are cached by llama.cpp. No cloud inference. Initial model download needs Internet; search is optional and requires explicit query approval. Brave is used when BRAVE_SEARCH_API_KEY is set; otherwise the best-effort DuckDuckGo HTML search returns public links and may fail if blocked or changed. The agent can request local manuals, approved Brave searches, and approved HTTPS fetches from a fixed official-documentation host allowlist during planning and repair (three research calls max). Search supplies snippets, and HTML retrieval extracts bounded plain text; these are not guaranteed complete or accurate.
+Setup offers NL2SH 1.5B and Qwen2.5-Coder 0.5B, 3B and 7B. Model files are cached by llama.cpp. No cloud inference. Initial model download needs Internet; search is optional and requires explicit query approval. Brave is used when BRAVE_SEARCH_API_KEY is set; otherwise the best-effort DuckDuckGo HTML search returns public links and may fail if blocked or changed. The agent can request local manuals, approved Brave searches, and approved HTTPS fetches from a fixed official-documentation host allowlist during planning and repair (three research calls max). Search supplies snippets, and HTML retrieval extracts bounded plain text; these are not guaranteed complete or accurate.
 
 Every proposal (including research and repair turns) receives a fresh local machine summary: OS/kernel/architecture, sampled CPU usage/load, RAM/swap, root disk, package managers, installed package count and goal-relevant versions, and executable availability. The summary is bounded and not a complete inventory. Unknown metrics stay unknown; CPU/memory may reflect the host in containers; current cgroup v2 limits are included when available. `intelli doctor [goal]` displays the same context without starting a model. No hostnames, user names, environment dumps, or private paths are collected. External searches still require explicit query approval.
 
@@ -255,7 +255,7 @@ intelli recipe --steps openchamber-service
 intelli recipe node
 ```
 
-Explicit recipes do not load a model. They show the entire fixed plan and require one approval (or per-step approval with --steps). Node 24.24.0 uses official pinned SHA-256 archives in a private directory; OpenChamber 2.10.1 is installed with npm in a separate private prefix. No system Node is overwritten. The service recipe requires a working user systemd manager, a free loopback port 3000 (or its existing service), curl/ss/tar/xz, default XDG_CONFIG_HOME and Linux glibc AMD64/ARM64. It creates intelli-openchamber.service without overwriting a differing unit, verifies active service, 2xx loopback HTTP and service-owned listener; no sudo, no network exposure intended. WSL must have systemd and user manager configured; no automatic linger on users' machines. Stop on failure; rerun after fixing the reported problem. No automatic rollback or AI repair in fixed recipes. Recipe runs are recorded in metadata history by default; --no-history disables it. Dry-run creates no run record. Private Node is not added to PATH automatically; the node recipe prints the export command. Versions are pinned, not automatically updated by intelli update. Local users can reach a loopback service; configure OpenChamber authentication as appropriate. These recipes are distinct from unrestricted natural-language model planning, which remains experimental.
+Explicit recipes do not load a model. They show the entire fixed plan; mutating recipes require one approval (or per-step approval with --steps), while the fixed diagnostic recipes may run unattended. Node 24.24.0 uses official pinned SHA-256 archives in a private directory; OpenChamber 2.10.1 is installed with npm in a separate private prefix. No system Node is overwritten. The service recipe requires a working user systemd manager, a free loopback port 3000 (or its existing service), curl/ss/tar/xz, default XDG_CONFIG_HOME and Linux glibc AMD64/ARM64. It creates intelli-openchamber.service without overwriting a differing unit, verifies active service, 2xx loopback HTTP and service-owned listener; no sudo, no network exposure intended. WSL must have systemd and user manager configured; no automatic linger on users' machines. Stop on failure; rerun after fixing the reported problem. No general rollback or arbitrary AI repair in fixed recipes. The managed service has a separate reviewed restart recipe. Recipe runs are recorded in metadata history by default; --no-history disables it. Dry-run creates no run record. Private Node is not added to PATH automatically; the node recipe prints the export command. Versions are pinned, not automatically updated by intelli update. Local users can reach a loopback service; configure OpenChamber authentication as appropriate. These recipes are distinct from unrestricted natural-language model planning, which remains experimental.
 
 Sources: https://nodejs.org/en/blog/release/v24.24.0 and https://docs.openchamber.dev/install/ .
 
@@ -282,4 +282,12 @@ Notes are private (100 notes, 4 KiB each), explicitly saved, searchable by token
 
 ### Model-assisted selection and managed monitoring
 
-If exact routing does not match, the model can propose a catalog recipe, but the user must confirm that it covers the entire goal before reviewing the fixed procedure. No model selection after any shell execution; no fallback if declined or failed. `--no-recipes` disables both routes. Monitor runs in the foreground only: `intelli monitor --count 10 --interval 30s openchamber` or add `--repair` to offer at most one approved restart of the exact managed service. It refuses modified units/drop-ins and checks loopback listener ownership; it does not install missing applications or monitor arbitrary services. `intelli recipe openchamber-repair` is the same reviewed restart independently. Native ARM64 acceptance has its own workflow; actual WSL requires a Windows host, see `scripts/accept-wsl.sh`.
+If exact routing does not match, the model can propose a catalog recipe, but the user must confirm that it covers the entire goal before reviewing the fixed procedure. No model selection after any shell execution; no fallback if declined or failed. `--no-recipes` disables both routes. Monitor runs in the foreground only: `intelli monitor --count 10 --interval 30s openchamber` or add `--repair` to offer at most one approved restart of the exact managed service. It refuses modified units/drop-ins and checks loopback listener ownership; it does not install missing applications or monitor arbitrary services. `intelli recipe openchamber-repair` is the same reviewed restart independently. Native ARM64 acceptance passed for the CLI, runtime, Qwen lite inference/cache and private Node install. Actual WSL requires a Windows host: in a disposable WSL Ubuntu instance with Intelli installed, run `bash scripts/accept-wsl.sh`, optionally with `--model` (cached model required) or `--service` (requires working systemd and approval).
+
+## Verified acceptance (v0.0.9)
+
+- [Build](https://github.com/KeyserDSoze/Rystem.Intelli/actions/runs/49611950308) and [release](https://github.com/KeyserDSoze/Rystem.Intelli/actions/runs/49611949984): green, both Linux architectures, CLI/update smoke.
+- [Actual recipe/service](https://github.com/KeyserDSoze/Rystem.Intelli/actions/runs/49611950112): Italian natural-language installation, re-run, active loopback service, stopped-service recovery, refusal of modified unit.
+- [Native ARM64](https://github.com/KeyserDSoze/Rystem.Intelli/actions/runs/49611950030): green, runtime and lite online/offline inference, private Node 24.24.0 installation. Not ARM64 OpenChamber service certification.
+- [Model benchmark](https://github.com/KeyserDSoze/Rystem.Intelli/actions/runs/49611477280): generic planning only; not a release gate. Scores are matching criteria, not full successful installation. See run results for all four profiles.
+- Actual WSL 2 and successful bubblewrap namespace isolation remain outstanding (#7, #16).
