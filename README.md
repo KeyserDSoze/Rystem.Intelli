@@ -30,13 +30,13 @@ sudo apt install -y git curl ca-certificates libgomp1 libssl3t64
 
 ### 2. Install Intelli from GitHub Releases
 
-See [published releases](https://github.com/KeyserDSoze/Rystem.Intelli/releases) for available versions. The following example installs v0.0.3; run intelli update to obtain the most recent published version. The bootstrap script detects AMD64/ARM64, downloads the matching archive, verifies its SHA-256 checksum and installs the binary in your user's home directory.
+See [published releases](https://github.com/KeyserDSoze/Rystem.Intelli/releases) for available versions. The following example installs v0.0.5; run intelli update to obtain the most recent published version. The bootstrap script detects AMD64/ARM64, downloads the matching archive, verifies its SHA-256 checksum and installs the binary in your user's home directory.
 
 ```bash
 cd ~
 git clone https://github.com/KeyserDSoze/Rystem.Intelli.git
 cd Rystem.Intelli
-bash scripts/bootstrap.sh v0.0.3 --with-runtime
+bash scripts/bootstrap.sh v0.0.5 --with-runtime
 
 export PATH="$HOME/.local/bin:$PATH"
 grep -qxF 'export PATH="$HOME/.local/bin:$PATH"' ~/.bashrc 2>/dev/null || \
@@ -47,7 +47,7 @@ intelli update
 intelli doctor
 ```
 
-If you already cloned the repository, enter the existing checkout and use `git pull --ff-only` instead of cloning again. Before updating, the example version is `0.0.3`; after updating, use `intelli --version` to see the current release. The doctor command does not need the AI runtime.
+If you already cloned the repository, enter the existing checkout and use `git pull --ff-only` instead of cloning again. Before updating, the example version is `0.0.5`; after updating, use `intelli --version` to see the current release. The doctor command does not need the AI runtime.
 
 The --with-runtime option installs the pinned CPU runtime if no existing llama-server is available. Continue with [Choose a model and test Intelli](#choose-a-model-and-test-intelli); see [Install the local AI runtime](#install-the-local-ai-runtime) if runtime installation failed.
 
@@ -176,7 +176,7 @@ intelli undo REVISION_ID
 intelli --sandbox --steps "Try a shell command without host writes"
 ```
 
-Chat retains a small previous-goal/status context in memory only. History stores private run metadata, not prompts, commands or output. Managed-file writes are limited to Intelli's private XDG state directory; undo checks that the file has not changed since the revision. It cannot undo arbitrary shell operations, installations or systemd changes. Install bubblewrap separately (Ubuntu: sudo apt install bubblewrap) for experimental sandbox mode; a failed isolation probe stops execution, not a fallback. The sandbox has no host home or network, cannot install host packages, and is not a full security guarantee. Local inference and machine inspection still run outside it.
+Chat retains a small previous-goal/status context in memory only; each turn is a fresh goal and earlier context is not authorization. History stores private run metadata, not prompts, commands or output; use --no-history to disable it. File revisions contain the previous managed file content and should be treated as sensitive. Managed-file writes are limited to Intelli's private XDG state directory; undo checks that the file has not changed since the revision. It cannot undo arbitrary shell operations, installations or systemd changes. Install bubblewrap separately (Ubuntu: sudo apt install bubblewrap) for experimental sandbox mode; a failed isolation probe stops execution, not a fallback. The sandbox has no host home or network, cannot install host packages, and is not a full security guarantee. Local inference and machine inspection still run outside it.
 
 ## Usage
 

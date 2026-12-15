@@ -58,6 +58,7 @@ func privateRead(path string,max int64)([]byte,error){
 }
 func(s State) SaveRun(r RunRecord)error{
  if !idPattern.MatchString(r.ID){return fmt.Errorf("invalid run ID")}
+ switch r.Status{case "running","completed","failed","planned":default:return fmt.Errorf("invalid run status")}
  if e:=writeJSON(filepath.Join(s.root,"runs",r.ID+".json"),r);e!=nil{return e}
  // Bound journal size; do not prune incomplete runs that might still be active.
  rows,e:=s.Runs();if e!=nil{return e};if len(rows)>200{for _,old:=range rows[200:]{if old.Status!="running"{_ = os.Remove(filepath.Join(s.root,"runs",old.ID+".json"))}}};return nil
@@ -66,7 +67,7 @@ func(s State) Runs()([]RunRecord,error){
  entries,e:=os.ReadDir(filepath.Join(s.root,"runs"));if e!=nil{return nil,e}
  rows:=[]RunRecord{};for _,p:=range entries{
   id:=strings.TrimSuffix(p.Name(),".json");if !idPattern.MatchString(id)||p.Name()!=id+".json"{continue}
-  b,e:=privateRead(filepath.Join(s.root,"runs",p.Name()),4096);if e!=nil{return nil,e};var r RunRecord;if e=json.Unmarshal(b,&r);e!=nil||r.ID!=id{return nil,fmt.Errorf("invalid history record %s",id)};rows=append(rows,r)
+  b,e:=privateRead(filepath.Join(s.root,"runs",p.Name()),4096);if os.IsNotExist(e){continue};if e!=nil{return nil,e};var r RunRecord;if e=json.Unmarshal(b,&r);e!=nil||r.ID!=id{return nil,fmt.Errorf("invalid history record %s",id)};rows=append(rows,r)
  }
  sort.Slice(rows,func(i,j int)bool{return rows[i].ID>rows[j].ID});return rows,nil
 }

@@ -26,6 +26,7 @@ jobs:
       - run: for script in scripts/*.sh; do bash -n "$script"; done
       - run: go vet ./...
       - run: go test ./...
+      - run: bash scripts/smoke-operations.sh
       - name: Exercise updater against published GitHub release
         env:
           INTELLI_GITHUB_TOKEN: ${{ github.token }}

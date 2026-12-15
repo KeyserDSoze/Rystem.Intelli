@@ -23,3 +23,5 @@ Real model dry-run acceptance is an explicit separate workflow (Actions > Real m
 The runtime installer is exercised on Ubuntu AMD64 in the real-model workflow, using the same pinned runtime and checksums as bootstrap --with-runtime. ARM64 and WSL installation acceptance remain outstanding. Use bash -n for all shipped shell scripts in standard CI.
 
 Operations tests exercise private state, undo conflict detection, bounded history, keyless HTML fixtures, sandbox fail-closed behavior, diagnostics and strict duplicate-key rejection. Actual sandbox support depends on kernel/user namespace policy and requires a separate integration test.
+
+The platform-acceptance workflow explicitly checks the static Linux binary in Ubuntu, Debian, Fedora, Arch, Alpine and openSUSE containers and exercises actual bubblewrap isolation separately on Ubuntu. Container checks are limited to doctor and managed file operations; they are not full native distribution or model acceptance. Standard CI executes scripts/smoke-operations.sh on an actual non-root CLI with a temporary state directory.

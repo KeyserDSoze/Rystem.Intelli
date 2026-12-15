@@ -117,7 +117,7 @@ func (a Agent) Run(ctx context.Context,goal,research string) error{
    a.Report(fmt.Sprintf("Exit %d\n%s",r.Exit,r.Output))
    history=limit(history+fmt.Sprintf("\n%s [%s] exit %d: %s",label,boundedHead(s.Script,350),r.Exit,r.Output))
    if err:=ctx.Err();err!=nil{return err}
-   if r.Exit==124{return fmt.Errorf("step timed out; stopping to avoid retrying partial changes")}
+   if r.Exit==124||r.Exit==125{return fmt.Errorf("step interrupted or bookkeeping failed; stopping to avoid retrying partial changes")}
    if r.Exit!=0{failed=&failure{label,r};break}
   }
   if failed!=nil{continue}
@@ -129,7 +129,7 @@ func (a Agent) Run(ctx context.Context,goal,research string) error{
   a.Report(fmt.Sprintf("Verification exit %d\n%s",v.Exit,v.Output))
   history=limit(history+fmt.Sprintf("\nVerification exit %d: %s",v.Exit,v.Output))
   if err:=ctx.Err();err!=nil{return err}
-  if v.Exit==124{return fmt.Errorf("verification timed out; stopping")}
+  if v.Exit==124||v.Exit==125{return fmt.Errorf("verification interrupted; stopping")}
   if v.Exit!=0{failed=&failure{"Verification",v};continue}
   if a.Guided&&!a.ConfirmGoal("Did verification demonstrate the requested goal?"){return fmt.Errorf("goal not confirmed; inspect results")}
   if a.Verified!=nil{a.Verified(len(p.Checks)>0)}

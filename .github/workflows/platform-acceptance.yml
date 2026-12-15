@@ -1,0 +1,49 @@
+name: Linux platform and isolation acceptance
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/platform-checkpoint.txt']
+permissions:
+  contents: read
+jobs:
+  distros:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        distro: [ubuntu:22.04, ubuntu:24.04, debian:12, fedora:43, archlinux:latest, alpine:3.23, opensuse/leap:16.0]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: false
+      - run: CGO_ENABLED=0 go build -o /tmp/intelli ./src/Applications/Intelli.Cli
+      - name: Native distro doctor and managed recovery
+        env:
+          DISTRO: ${{ matrix.distro }}
+        run: |
+          docker run --rm --user 65534:65534 -e HOME=/tmp -e XDG_STATE_HOME=/tmp/state -v /tmp/intelli:/intelli:ro "$DISTRO" /bin/sh -ec '
+            /intelli --version
+            /intelli doctor > /tmp/doctor
+            grep -q "RAM:" /tmp/doctor
+            grep -q "Installed package database:" /tmp/doctor
+            printf demo > /tmp/source
+            printf "y\n" | /intelli file write test.conf /tmp/source
+            test "$(cat /tmp/state/intelli/files/test.conf)" = demo
+            /intelli history
+          '
+  isolation:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: false
+      - run: sudo apt-get update && sudo apt-get install -y bubblewrap
+      - name: Actual namespace isolation (fail if unavailable)
+        env:
+          INTELLI_REAL_SANDBOX: "1"
+        run: go test ./src/Infrastructures -run '^TestRealSandboxIsolation$' -v -count=1

@@ -17,7 +17,7 @@ import (
  "github.com/KeyserDSoze/Rystem.Intelli/src/Infrastructures"
 )
 var version="0.0.6"
-func main(){if e:=run();e!=nil{fmt.Fprintln(os.Stderr,"Intelli:",e);os.Exit(1)}}
+func main(){if e:=run();e!=nil{fmt.Fprintln(os.Stderr,"Intelli:",safe(e.Error()));os.Exit(1)}}
 func run()error{
  if len(os.Args)==2 && (os.Args[1]=="--version"||os.Args[1]=="version"){fmt.Println(version);return nil}
  if os.Geteuid()==0{return fmt.Errorf("run as a normal user, not root")}
@@ -42,11 +42,15 @@ func run()error{
  }
  if len(os.Args)>1 && os.Args[1]=="doctor"{fmt.Println(safe((infrastructures.Machine{}).Snapshot(ctx,strings.Join(os.Args[2:]," "))));return ctx.Err()}
  in:=bufio.NewReader(os.Stdin)
+ readLine:=func()(string,error){
+  if e:=ctx.Err();e!=nil{return "",e}
+  type lineResult struct{s string;e error};ch:=make(chan lineResult,1)
+  go func(){s,e:=in.ReadString('\n');ch<-lineResult{s,e}}()
+  select{case <-ctx.Done():return "",ctx.Err();case r:=<-ch:return r.s,r.e}
+ }
  ask:=func(q string)bool{
   if ctx.Err()!=nil{return false};fmt.Print(q+" [y/N]: ")
-  result:=make(chan bool,1)
-  go func(){s,e:=in.ReadString('\n');result<-e==nil&&(strings.EqualFold(strings.TrimSpace(s),"y")||strings.EqualFold(strings.TrimSpace(s),"s"))}()
-  select{case <-ctx.Done():return false;case ok:=<-result:return ok}
+  s,e:=readLine();return e==nil&&(strings.EqualFold(strings.TrimSpace(s),"y")||strings.EqualFold(strings.TrimSpace(s),"s"))
  }
  if len(os.Args)>1 && os.Args[1]=="history"{
   if len(os.Args)!=2{return fmt.Errorf("usage: intelli history")}
@@ -70,13 +74,13 @@ func run()error{
  }
  if len(os.Args)>1 && os.Args[1]=="setup"{
   fmt.Print("1. NL2SH 1.5B (default)\n2. Qwen2.5-Coder 0.5B (experimental)\nChoose [1/2]: ")
-  s,e:=in.ReadString('\n');if e!=nil{return e};name:="nl2sh";switch strings.TrimSpace(s){case "","1":case "2":name="lite";default:return fmt.Errorf("invalid selection")}
+  s,e:=readLine();if e!=nil{return e};name:="nl2sh";switch strings.TrimSpace(s){case "","1":case "2":name="lite";default:return fmt.Errorf("invalid selection")}
   if !ask("Download/cache model "+infrastructures.Models[name]+" and start local runtime?"){return fmt.Errorf("setup declined")}
   m,e:=infrastructures.StartModel(ctx,name);if e!=nil{return e};defer m.Close();return infrastructures.SaveModel(name)
  }
  chat:=len(os.Args)>1&&os.Args[1]=="chat"
  args:=os.Args[1:];if chat{args=args[1:]}
- f:=flag.NewFlagSet("intelli",flag.ContinueOnError);sandbox:=f.Bool("sandbox",false,"isolated shell experiment (bubblewrap, no host writes/network)");noHistory:=f.Bool("no-history",false,"do not persist run metadata");dry:=f.Bool("dry-run",false,"propose only");steps:=f.Bool("steps",false,"explain and approve each step and repair");web:=f.String("web","","explicit web search query (Brave API)");man:=f.String("man","","local manual name");attempts:=f.Int("attempts",3,"maximum attempts (1-5)")
+ f:=flag.NewFlagSet("intelli",flag.ContinueOnError);sandbox:=f.Bool("sandbox",false,"isolated shell experiment (bubblewrap, no host writes/network)");noHistory:=f.Bool("no-history",false,"do not persist run metadata");dry:=f.Bool("dry-run",false,"propose only");steps:=f.Bool("steps",false,"explain and approve each step and repair");web:=f.String("web","","explicit web search query (Brave or keyless)");man:=f.String("man","","local manual name");attempts:=f.Int("attempts",3,"maximum attempts (1-5)")
  if e:=f.Parse(args);e!=nil{return e};goal:=strings.TrimSpace(strings.Join(f.Args()," "));if chat&&goal!=""{return fmt.Errorf("usage: intelli chat [flags]")};if !chat&&goal==""{f.Usage();return fmt.Errorf("usage: intelli [flags] \"goal\" or intelli setup/update/doctor/chat/history/inspect/file/undo")}
  if len(goal)>1600{return fmt.Errorf("goal exceeds 1600 bytes; split the request")}
  if *attempts<1||*attempts>5{return fmt.Errorf("attempts must be 1-5")}
@@ -86,7 +90,7 @@ func run()error{
  if *man!=""{s,e:=infrastructures.Manual(ctx,*man);if e!=nil{return e};research+=s}
  if *web!=""{if !ask( "Send this search query to "+infrastructures.SearchProvider()+": "+safe(*web)){return fmt.Errorf("search declined")};s,e:=infrastructures.Search(ctx,*web);if e!=nil{return e};fmt.Println(safe(s));research+="\n"+s}
  if len(research)>1600{research=strings.ToValidUTF8(research[:1600],"")}
- if !*steps&&!*dry{fmt.Fprintln(os.Stderr,"Automatic mode: known read-only commands run unattended; other scripts require review. Use --steps to review everything. Not sandboxed.")}
+ if *sandbox{fmt.Fprintln(os.Stderr,"Isolated shell experiment: no host changes; machine context and AI remain outside isolation.")}else if !*steps&&!*dry{fmt.Fprintln(os.Stderr,"Automatic mode: known read-only commands run unattended; other scripts require review. Use --steps to review everything. Not sandboxed.")}
  name,e:=infrastructures.SelectedModel();if e!=nil{return e}
  m,e:=infrastructures.StartModel(ctx,name);if e!=nil{return e};defer m.Close()
  deterministic:=false
@@ -99,7 +103,7 @@ func run()error{
   case "man":
    if *steps&&!*dry&&!ask("Read local manual "+query+"?"){return "",domains.ErrDeclined};return infrastructures.Manual(ctx,query)
   case "web":
-   if !ask("Send this search query to Brave: "+query){return "",domains.ErrDeclined}
+   if !ask("Send this search query to "+infrastructures.SearchProvider()+": "+query){return "",domains.ErrDeclined}
    return infrastructures.Search(ctx,query)
   case "docs":
    if !ask("Fetch this official documentation URL: "+query){return "",domains.ErrDeclined}
@@ -114,7 +118,7 @@ func run()error{
   if !*noHistory{
    var err error;state,err=infrastructures.OpenState();if err!=nil{return err};mode:="automatic";if *steps{mode="guided"};if *dry{mode="dry-run"};if *sandbox{mode+="-sandbox"}
    record,err=state.NewRun(mode);if err!=nil{return err}
-   current.Executor=&recordedExecutor{inner:executor,record:&record}
+   current.Executor=&recordedExecutor{inner:executor,record:&record,state:state}
   }
   err:=current.Run(ctx,goal,research)
   if !*noHistory{record.Status="completed";if err!=nil{record.Status="failed"};if *dry&&err==nil{record.Status="planned"};if saveErr:=state.SaveRun(record);saveErr!=nil{fmt.Fprintln(os.Stderr,"History write failed:",safe(saveErr.Error()))}}
@@ -126,7 +130,7 @@ func run()error{
  fmt.Println("Intelli chat — /exit to quit; /reset clears session context. Each turn is a new goal.")
  conversation:=""
  for ctx.Err()==nil{
-  fmt.Print("intelli> ");line,err:=in.ReadString('\n');if err!=nil{return nil};line=strings.TrimSpace(line)
+  fmt.Print("intelli> ");line,err:=readLine();if err!=nil{if ctx.Err()!=nil{return ctx.Err()};if err==io.EOF{return nil};return err};line=strings.TrimSpace(line)
   if line=="/exit"{return nil};if line=="/reset"{conversation="";continue};if line==""{continue}
   if len(line)>1600{fmt.Println("Goal too long");continue}
   status:="completed";if e:=runGoal(line,conversation);e!=nil{fmt.Fprintln(os.Stderr,"Intelli:",safe(e.Error()));status="failed"}
@@ -138,5 +142,5 @@ func run()error{
 // Render control and format characters visibly, so generated text cannot hide commands.
 func safe(s string) string {return strings.Map(func(r rune) rune {if r=='\n' || r=='\t' {return r};if unicode.IsControl(r)||unicode.In(r,unicode.Cf){return '�'};return r},s)}
 
-type recordedExecutor struct{inner domains.Executor;record *infrastructures.RunRecord}
-func(r *recordedExecutor)Run(ctx context.Context,s string)domains.Result{r.record.Commands++;v:=r.inner.Run(ctx,s);if v.Exit!=0{r.record.Failed++};return v}
+type recordedExecutor struct{inner domains.Executor;record *infrastructures.RunRecord;state infrastructures.State}
+func(r *recordedExecutor)Run(ctx context.Context,s string)domains.Result{r.record.Commands++;if e:=r.state.SaveRun(*r.record);e!=nil{return domains.Result{Exit:125,Output:"Cannot persist run metadata; command not executed"}};v:=r.inner.Run(ctx,s);if v.Exit!=0{r.record.Failed++};if e:=r.state.SaveRun(*r.record);e!=nil{return domains.Result{Exit:125,Output:"Cannot persist result metadata; command may have executed"}};return v}

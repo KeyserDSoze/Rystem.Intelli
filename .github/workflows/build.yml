@@ -18,6 +18,7 @@ jobs:
       - run: for script in scripts/*.sh; do bash -n "$script"; done
       - run: go vet ./...
       - run: go test ./...
+      - run: bash scripts/smoke-operations.sh
       - run: bash scripts/build.sh
       - run: |
           tar -xzf dist/intelli-$(cat VERSION)-linux-amd64.tar.gz -C /tmp

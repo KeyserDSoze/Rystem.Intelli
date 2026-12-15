@@ -14,7 +14,7 @@ import (
 // /etc, /run, /mnt, network or writable host mounts are exposed.
 type Sandbox struct{ Timeout time.Duration }
 func sandboxArgs(script string)[]string{
- a:=[]string{"--unshare-all","--die-with-parent","--new-session","--cap-drop","ALL","--clearenv","--ro-bind","/usr","/usr"}
+ a:=[]string{"--unshare-all","--unshare-user","--die-with-parent","--new-session","--cap-drop","ALL","--clearenv","--ro-bind","/usr","/usr"}
  for _,p:=range []string{"/bin","/sbin","/lib","/lib64"}{
   if st,e:=os.Lstat(p);e==nil{if st.Mode()&os.ModeSymlink!=0{if dest,e:=os.Readlink(p);e==nil{a=append(a,"--symlink",dest,p)}}else if st.IsDir(){a=append(a,"--ro-bind",p,p)}}
  }
