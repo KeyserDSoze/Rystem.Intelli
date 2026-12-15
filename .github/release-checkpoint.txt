@@ -1,1 +1,1 @@
-Publish v0.0.2 after correcting legacy test fixtures (#8)
+Publish experimental v0.0.3 native self-update (#9)

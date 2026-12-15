@@ -1,1 +1,1 @@
-v0.0.3 self-update checkpoint (#9)
+v0.0.3 self-update release candidate (#9)
