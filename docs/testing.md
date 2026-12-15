@@ -13,3 +13,5 @@ The real update smoke uses the workflow's short-lived GitHub token for release l
 ## Windows WSL 2 acceptance
 
 The README documents a manual trial on Ubuntu 24.04 under WSL 2. Verify the steps on an actual Windows host: bootstrap, PATH across terminal restarts, CPU runtime build with HTTPS, model setup, doctor, dry-run, approved read-only execution and self-update. Record WSL version and distribution name; verify systemd only where enabled. Do not claim WSL certification until evidence is recorded in #7 / #10.
+
+Execution mode tests exercise independent steps, approvals in guided mode, diagnosis/repair consent, automatic repair without callbacks, stop on failed step/denial/cancellation, verification failures, repeated plans and dry-run. Real local model output quality and privileged shell behavior remain acceptance tasks.

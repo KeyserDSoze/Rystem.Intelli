@@ -54,7 +54,7 @@ func StartModel(ctx context.Context,name string)(*LocalModel,error){
 func(m *LocalModel)Close(){_ = m.cmd.Process.Kill();<-m.done}
 func(m *LocalModel)Propose(ctx context.Context,prompt string)(domains.Proposal,error){
  var p domains.Proposal
- body,_:=json.Marshal(map[string]any{"messages":[]map[string]string{{"role":"user","content":prompt}},"temperature":0.1,"max_tokens":900,"response_format":map[string]string{"type":"json_object"}})
+ body,_:=json.Marshal(map[string]any{"messages":[]map[string]string{{"role":"user","content":prompt}},"temperature":0.1,"max_tokens":1200,"response_format":map[string]string{"type":"json_object"}})
  req,e:=http.NewRequestWithContext(ctx,"POST",m.url+"/v1/chat/completions",bytes.NewReader(body));if e!=nil{return p,e}
  req.Header.Set("Authorization","Bearer "+m.key);req.Header.Set("Content-Type","application/json")
  r,e:=m.client.Do(req);if e!=nil{return p,e};defer r.Body.Close()

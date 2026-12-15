@@ -2,7 +2,15 @@ package domains
 
 import "context"
 
+type Step struct {
+ Script string `json:"script"`
+ Explanation string `json:"explanation"`
+}
 type Proposal struct {
+ Steps []Step `json:"steps,omitempty"`
+ Explanation string `json:"explanation,omitempty"`
+ ErrorExplanation string `json:"error_explanation,omitempty"`
+ VerificationExplanation string `json:"verification_explanation,omitempty"`
  Tool string `json:"tool,omitempty"`
  Query string `json:"query,omitempty"`
  Script string `json:"script"`

@@ -1,6 +1,6 @@
 # Rystem.Intelli
 
-Experimental local-first Linux administration agent. Turn natural-language requests into reviewed Bash scripts, use local machine context and research tools, and verify or repair the result. No cloud inference or GPU is required.
+Experimental local-first Linux administration agent. Turn natural-language requests into automatically executed or interactively reviewed Bash scripts, use local machine context and research tools, and verify or repair the result. No cloud inference or GPU is required.
 
 > **Experimental:** Ubuntu is the first target; Windows through Ubuntu on WSL 2 is a documented trial environment, not yet an end-to-end certified platform. Do not run generated scripts on production systems. Native Windows executables are not provided.
 
@@ -128,15 +128,25 @@ Start with a read-only diagnostic and a dry run:
 intelli doctor
 intelli doctor "Install Node.js"
 intelli --dry-run "Show me the available disk space"
-intelli "Show me the available disk space"
+intelli --steps "Show me the available disk space"
 ```
 
-Review the exact execution and verification scripts, and approve with `y` only if they match the request. The final confirmation checks whether the observed result actually satisfies the goal. After this works, try a more involved request on a disposable test system:
+In guided mode, review each exact execution and verification script, and approve with `y` (or `s`) only if it matches the request. The final confirmation checks whether the observed result actually satisfies the goal. After this works, try a more involved request on a disposable test system:
 
 ```bash
 intelli --dry-run "Install Node.js and configure an OpenChamber service"
-intelli "Install Node.js and verify its version"
+intelli --steps "Install Node.js and verify its version"
 ```
+
+## Execution modes (v0.0.4 and later)
+
+```bash
+intelli "Install Node.js and verify its version"
+intelli --steps "Install Node.js and configure OpenChamber"
+intelli --dry-run "Install Node.js and configure OpenChamber"
+```
+
+Automatic mode prints planned scripts, executes them without per-step approval, feeds failures back into the model, refreshes the machine state and runs generated verification. Guided mode explains each step in one short sentence, shows exact commands, asks before executing them, explains failures, asks whether to attempt repair, and approves each repair and verification separately. A declined step stops the run; earlier changes are not rolled back. Dry-run never executes generated shell scripts. External tool queries still require approval; native sudo may prompt (cached credentials may not). Automatic mode can change the system without further confirmation; it is not sandboxed. Use --steps or --dry-run for untrusted or important systems. A generated verification exit of zero is not proof of actual success. Releases through v0.0.3 use the previous always-confirm behavior.
 
 ## Usage
 
@@ -151,7 +161,7 @@ Setup offers NL2SH 1.5B and experimental Qwen2.5-Coder 0.5B. Model files are cac
 
 Every proposal (including research and repair turns) receives a fresh local machine summary: OS/kernel/architecture, sampled CPU usage/load, RAM/swap, root disk, package managers, installed package count and goal-relevant versions, and executable availability. The summary is bounded and not a complete inventory. Unknown metrics stay unknown; CPU/memory may reflect the host in containers. `intelli doctor [goal]` displays the same context without starting a model. No hostnames, user names, environment dumps, or private paths are collected. External searches still require explicit query approval.
 
-Every generated execution and verification script requires user review. The shell is not sandboxed. Never run Intelli as root; sudo prompts are native. Repair attempts are bounded; partial changes may remain. An OK requires the execution and verification exit codes plus explicit user confirmation. Neither a small model nor syntax checks can guarantee safety.
+Guided mode requires user review of each execution and verification script. Automatic mode does not; the shell is not sandboxed. Never run Intelli as root; sudo prompts are native. Repair attempts are bounded; partial changes may remain. OK means generated verification passed (plus explicit user confirmation in guided mode), not independently proven success. Neither a small model nor syntax checks can guarantee safety.
 
 ## Updates
 

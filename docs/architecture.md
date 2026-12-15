@@ -2,7 +2,7 @@
 
 Applications -> Business -> Domains. Infrastructures implements domain ports. A local llama-server process exposes an authenticated loopback HTTP endpoint. Setup selects the model and warms the Hugging Face cache. The runtime is currently an external prerequisite.
 
-Agent loop: inspect -> propose -> validate -> approve -> execute -> approve verification -> verify -> user checks goal; failures feed bounded output into the next proposal. A separate read-only manual lookup, optional Brave search, and fixed-host official-documentation fetch supply context. The agent can request up to three research calls independently of execution retries; outbound calls require exact query or URL approval. This prototype does not sandbox arbitrary shell scripts. Use a disposable VM; shell syntax checks cannot guarantee safety.
+Agent loop: inspect -> propose independent steps -> validate -> report -> optionally approve (--steps) -> execute -> verify -> optionally confirm goal; failures feed bounded output into the next proposal. A separate read-only manual lookup, optional Brave search, and fixed-host official-documentation fetch supply context. The agent can request up to three research calls independently of execution retries; outbound calls require exact query or URL approval. This prototype does not sandbox arbitrary shell scripts. Use a disposable VM; shell syntax checks cannot guarantee safety.
 
 Ubuntu first; Fedora, Arch, openSUSE and Alpine are future acceptance targets.
 
@@ -13,3 +13,7 @@ The Business agent requires a MachineInspector port and calls it before every mo
 ## Self-update
 
 The CLI handles update before model initialization. Business compares numeric versions; Infrastructure enumerates published GitHub releases (including prereleases), validates exact archive/checksum names, downloads bounded HTTPS responses, checks SHA-256 and ELF architecture, and atomically renames a staged user-owned executable. Models, cache and settings are untouched. No root escalation or external shell scripts. The release checksum and binary share the same trust root.
+
+## Execution modes
+
+Automatic is the default from v0.0.4; no step approval callbacks. Guided mode requires short explanations and exact script approvals, including a separate repair decision after model diagnosis. Failure output is retained independently from research/history. Each plan contains up to eight independent Bash steps, followed by goal-specific verification; each step launches a fresh shell. A failed step stops remaining steps, triggers a fresh snapshot and bounded replan. Repeated plans, cancellation, denial and retry exhaustion stop execution; earlier changes may remain. Legacy script proposals are accepted in automatic mode, but guided mode requires explanations. External queries retain their explicit approval boundary. Automatic mode is not sandboxed and sudo credentials may be cached; use isolated systems. A generated verification is not independent proof.
