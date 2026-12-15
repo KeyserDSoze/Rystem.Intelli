@@ -16,7 +16,7 @@ import (
  "github.com/KeyserDSoze/Rystem.Intelli/src/Domains"
  "github.com/KeyserDSoze/Rystem.Intelli/src/Infrastructures"
 )
-var version="0.0.7"
+var version="0.0.8"
 func main(){if e:=run();e!=nil{fmt.Fprintln(os.Stderr,"Intelli:",safe(e.Error()));os.Exit(1)}}
 func run()error{
  if len(os.Args)==2 && (os.Args[1]=="--version"||os.Args[1]=="version"){fmt.Println(version);return nil}
@@ -51,6 +51,17 @@ func run()error{
  ask:=func(q string)bool{
   if ctx.Err()!=nil{return false};fmt.Print(q+" [y/N]: ")
   s,e:=readLine();return e==nil&&(strings.EqualFold(strings.TrimSpace(s),"y")||strings.EqualFold(strings.TrimSpace(s),"s"))
+ }
+ if len(os.Args)>1 && os.Args[1]=="recipe"{
+  flags:=flag.NewFlagSet("intelli recipe",flag.ContinueOnError);dry:=flags.Bool("dry-run",false,"show fixed plan only");guided:=flags.Bool("steps",false,"approve each fixed step")
+  if e:=flags.Parse(os.Args[2:]);e!=nil{return e};if flags.NArg()!=1{return fmt.Errorf("usage: intelli recipe [--dry-run] [--steps] list|node|openchamber|openchamber-service")}
+  name:=flags.Arg(0);if name=="list"{for _,n:=range business.RecipeNames(){fmt.Println(n)};return nil}
+  p,e:=business.GetRecipe(name);if e!=nil{return e}
+  if name=="openchamber-service"{if x:=os.Getenv("XDG_CONFIG_HOME");x!=""&&x!=filepath.Join(os.Getenv("HOME"),".config"){return fmt.Errorf("recipe requires default XDG_CONFIG_HOME for user service")}}
+  runner:=business.RecipeRunner{Executor:infrastructures.Shell{},Preflight:infrastructures.CheckSyntax,Report:func(s string){fmt.Println(safe(s))},Approve:func(label,s string)bool{return ask("Approve "+label+"?")},DryRun:*dry,Guided:*guided}
+  if e=runner.Run(ctx,p);e!=nil{return e}
+  if !*dry{fmt.Println("OK — fixed recipe verification passed");if name=="node"{fmt.Println("Use this Node.js in your shell: export PATH=\"$HOME/.local/share/intelli/apps/node-v24.24.0/bin:$PATH\"")}}
+  return nil
  }
  if len(os.Args)>1 && os.Args[1]=="history"{
   if len(os.Args)>3{return fmt.Errorf("usage: intelli history [RUN_ID]")}

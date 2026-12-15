@@ -32,6 +32,7 @@ func (s Shell) Run(ctx context.Context, script string) domains.Result {
  if out,err:=check.CombinedOutput();err!=nil{if ctx.Err()!=nil{return domains.Result{Exit:124,Output:ctx.Err().Error()}};return domains.Result{Exit:2,Output:string(out)+err.Error()}}
  cmd:=exec.CommandContext(ctx,bash,"-e","-o","pipefail","-c",script)
  cmd.Env=[]string{"PATH=/usr/bin:/bin:/usr/sbin:/sbin:/usr/local/bin","HOME="+os.Getenv("HOME"),"LANG=C.UTF-8","TERM="+os.Getenv("TERM")}
+ if runtimeDir:=userRuntimeDir();runtimeDir!=""{cmd.Env=append(cmd.Env,"XDG_RUNTIME_DIR="+runtimeDir)}
  configureCancellation(cmd,!hasTerminal()||!business.ReviewRequired(script))
  // No stdin forwarding: sudo uses its native controlling terminal, never a captured password.
  var b bounded;cmd.Stdout=&b;cmd.Stderr=&b
@@ -47,4 +48,11 @@ func CheckSyntax(ctx context.Context,script string)error{
  cmd:=exec.CommandContext(ctx,bash,"-n");cmd.Env=[]string{"PATH=/usr/bin:/bin","LANG=C"};cmd.Stdin=strings.NewReader(script)
  var out bounded;cmd.Stdout=&out;cmd.Stderr=&out
  if e:=cmd.Run();e!=nil{return fmt.Errorf("Bash syntax check failed: %s",clean(out.String(),220))};return nil
+}
+
+func userRuntimeDir()string{
+ p:=fmt.Sprintf("/run/user/%d",os.Geteuid())
+ st,e:=os.Stat(p);if e!=nil||!st.IsDir(){return ""}
+ owner,ok:=st.Sys().(*syscall.Stat_t);if !ok||owner.Uid!=uint32(os.Geteuid()){return ""}
+ return p
 }

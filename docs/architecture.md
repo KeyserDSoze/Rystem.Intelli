@@ -31,3 +31,7 @@ See ADR 0006. Private XDG state, bounded session context, managed-file revision 
 Named sessions and detailed history are opt-in private local storage. Offline runtime mode uses the cached model and disallows external research; host shell scripts are not network-isolated unless sandbox is enabled.
 
 Plan preflight checks syntax of all scripts before executing any, rejects narrow known invalid patterns, supplies local official OpenChamber facts and checks explicit local-only service plans. Host checks include user systemd service, Node minimum version and loopback HTTP; their scope remains condition-based, not proof of full goal completion.
+
+## Fixed recipes
+
+ADR 0007: explicit model-independent recipe catalog and runner; whole-plan syntax preflight, exact approval, bounded shell execution, pinned private Node and npm package, user-service readiness and listener checks. No implicit routing from arbitrary natural language; no general rollback or model-generated commands in recipe runner. User systemd bus uses the owned /run/user/UID runtime directory.

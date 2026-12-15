@@ -245,3 +245,16 @@ Follow AGENTS.md, adr/ and docs/. Work directly on main, tracked by [issues](htt
 ### Plan preflight (v0.0.7)
 
 Before running any step, Intelli checks the Bash syntax of the whole plan and rejects some known bad patterns, including direct download-to-shell pipelines and scoped npm packages passed to APT. Local-only OpenChamber service goals additionally require an explicit loopback bind, npm package installation and user-unit commands. These checks are deliberately narrow and not a shell security parser. Static application hints use the official documentation; the small models may still fail complex planning and Intelli stops rather than pretending success. Typed checks can verify a user service, minimum Node.js version and loopback HTTP status.
+
+## Fixed application recipes (v0.0.8)
+
+```bash
+intelli recipe list
+intelli recipe --dry-run openchamber-service
+intelli recipe --steps openchamber-service
+intelli recipe node
+```
+
+Explicit recipes do not load a model. They show the entire fixed plan and require one approval (or per-step approval with --steps). Node 24.24.0 uses official pinned SHA-256 archives in a private directory; OpenChamber 2.10.1 is installed with npm in a separate private prefix. No system Node is overwritten. The service recipe requires a working user systemd manager, a free loopback port 3000 (or its existing service), curl/ss/tar/xz, default XDG_CONFIG_HOME and Linux glibc AMD64/ARM64. It creates intelli-openchamber.service without overwriting a differing unit, verifies active service and loopback HTTP/listener; no sudo, no network exposure intended. WSL must have systemd and user manager configured; no automatic linger on users' machines. Stop on failure; rerun after fixing the reported problem. No automatic rollback or AI repair in fixed recipes. Private Node is not added to PATH automatically; the node recipe prints the export command. Versions are pinned, not automatically updated by intelli update. Local users can reach a loopback service; configure OpenChamber authentication as appropriate. These recipes are distinct from unrestricted natural-language model planning, which remains experimental.
+
+Sources: https://nodejs.org/en/blog/release/v24.24.0 and https://docs.openchamber.dev/install/ .

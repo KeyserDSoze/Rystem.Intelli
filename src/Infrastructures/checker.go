@@ -53,7 +53,7 @@ func runCheck(ctx context.Context,name string,args []string,ok func(string)bool)
  bin:=fixedBin(name);if bin==""{return failCheck(name+" unavailable")}
  ctx,cancel:=context.WithTimeout(ctx,10*time.Second);defer cancel()
  cmd:=exec.CommandContext(ctx,bin,args...);cmd.Env=[]string{"PATH=/usr/bin:/bin:/usr/sbin:/sbin","LANG=C","LC_ALL=C"}
- if name=="systemctl"&&len(args)>0&&args[0]=="--user"{if p:=os.Getenv("XDG_RUNTIME_DIR");p!=""{cmd.Env=append(cmd.Env,"XDG_RUNTIME_DIR="+p)}}
+ if name=="systemctl"&&len(args)>0&&args[0]=="--user"{if p:=userRuntimeDir();p!=""{cmd.Env=append(cmd.Env,"XDG_RUNTIME_DIR="+p)}}
  var out bounded;cmd.Stdout=&out;cmd.Stderr=&out
  if e:=cmd.Run();e!=nil{return failCheck(fmt.Sprintf("%s condition failed: %s",name,out.String()))}
  if ok!=nil&&!ok(out.String()){return failCheck(name+" condition not satisfied")}

@@ -1,0 +1,51 @@
+name: Fixed recipe acceptance
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/recipe-checkpoint.txt']
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Install private Node and OpenChamber using actual CLI twice
+        run: |
+          tmp="$(mktemp -d)"
+          go build -o "$tmp/intelli" ./src/Applications/Intelli.Cli
+          export HOME="$tmp/home"
+          mkdir -p "$HOME"
+          printf 'y\n' | "$tmp/intelli" recipe openchamber
+          printf 'y\n' | "$tmp/intelli" recipe openchamber
+          "$HOME/.local/share/intelli/apps/node-v24.24.0/bin/node" --version
+  service:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Prepare disposable runner user systemd session
+        run: |
+          sudo loginctl enable-linger "$(id -un)"
+          sudo systemctl start "user@$(id -u).service"
+          export XDG_RUNTIME_DIR="/run/user/$(id -u)"
+          systemctl --user show-environment >/dev/null
+      - name: Install and verify actual loopback user service twice
+        run: |
+          export XDG_RUNTIME_DIR="/run/user/$(id -u)"
+          trap 'systemctl --user disable --now intelli-openchamber.service || true' EXIT
+          go build -o /tmp/intelli-recipe ./src/Applications/Intelli.Cli
+          printf 'y\n' | /tmp/intelli-recipe recipe openchamber-service
+          printf 'y\n' | /tmp/intelli-recipe recipe openchamber-service
+          systemctl --user is-active --quiet intelli-openchamber.service
+          curl --noproxy '*' --fail --silent --max-time 5 http://127.0.0.1:3000/ >/dev/null
