@@ -32,7 +32,3 @@ func (Shell) Run(ctx context.Context, script string) domains.Result {
  code:=1;if e,ok:=err.(*exec.ExitError);ok{code=e.ExitCode()}
  return domains.Result{Exit:code,Output:fmt.Sprintf("%s\n%v",b.String(),err)}
 }
-func System()string{
- data,_:=os.ReadFile("/etc/os-release")
- return string(data)
-}

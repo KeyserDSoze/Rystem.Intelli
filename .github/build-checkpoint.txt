@@ -1,1 +1,1 @@
-v0.0.1 release candidate checkpoint
+v0.0.2 machine snapshot checkpoint (#8)

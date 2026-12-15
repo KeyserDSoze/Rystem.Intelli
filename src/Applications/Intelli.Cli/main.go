@@ -18,6 +18,7 @@ func run()error{
  if len(os.Args)==2 && (os.Args[1]=="--version"||os.Args[1]=="version"){fmt.Println(version);return nil}
  if os.Geteuid()==0{return fmt.Errorf("run as a normal user, not root")}
  ctx,stop:=signal.NotifyContext(context.Background(),os.Interrupt);defer stop()
+ if len(os.Args)>1 && os.Args[1]=="doctor"{fmt.Println(safe((infrastructures.Machine{}).Snapshot(ctx,strings.Join(os.Args[2:]," "))));return ctx.Err()}
  in:=bufio.NewReader(os.Stdin)
  ask:=func(q string)bool{fmt.Print(q+" [y/N]: ");s,e:=in.ReadString('\n');return e==nil && strings.EqualFold(strings.TrimSpace(s),"y")}
  if len(os.Args)>1 && os.Args[1]=="setup"{
@@ -28,14 +29,15 @@ func run()error{
  }
  f:=flag.NewFlagSet("intelli",flag.ContinueOnError);dry:=f.Bool("dry-run",false,"propose only");web:=f.String("web","","explicit web search query (Brave API)");man:=f.String("man","","local manual name");attempts:=f.Int("attempts",3,"maximum attempts (1-5)")
  if e:=f.Parse(os.Args[1:]);e!=nil{return e};goal:=strings.TrimSpace(strings.Join(f.Args()," "));if goal==""{f.Usage();return fmt.Errorf("usage: intelli [flags] \"goal\" or intelli setup")}
+ if len(goal)>1600{return fmt.Errorf("goal exceeds 1600 bytes; split the request")}
  if *attempts<1||*attempts>5{return fmt.Errorf("attempts must be 1-5")}
  research:=""
  if *man!=""{s,e:=infrastructures.Manual(ctx,*man);if e!=nil{return e};research+=s}
  if *web!=""{if !ask("Send this search query to Brave: "+safe(*web)){return fmt.Errorf("search declined")};s,e:=infrastructures.Search(ctx,*web);if e!=nil{return e};fmt.Println(safe(s));research+="\n"+s}
- if len(research)>3500{research=research[:3500]}
+ if len(research)>1600{research=strings.ToValidUTF8(research[:1600],"")}
  name,e:=infrastructures.SelectedModel();if e!=nil{return e}
  m,e:=infrastructures.StartModel(ctx,name);if e!=nil{return e};defer m.Close()
- a:=business.Agent{Model:m,Executor:infrastructures.Shell{},Attempts:*attempts,DryRun:*dry,Research:func(ctx context.Context,tool,query string)(string,error){
+ a:=business.Agent{Inspector:infrastructures.Machine{},Model:m,Executor:infrastructures.Shell{},Attempts:*attempts,DryRun:*dry,Research:func(ctx context.Context,tool,query string)(string,error){
   if len(query)>500 || strings.ContainsAny(query,"\r\n") || safe(query)!=query {return "",fmt.Errorf("invalid research query")}
   switch tool{
   case "man":return infrastructures.Manual(ctx,query)
@@ -48,7 +50,7 @@ func run()error{
   default:return "",fmt.Errorf("unknown research tool")
   }
  },Report:func(s string){fmt.Println(safe(s))},Approve:func(label,s string)bool{if safe(s)!=s {fmt.Println("Script contains unsafe control characters; refusing.");return false};fmt.Printf("\n%s:\n%s\n",label,s);return ask("Approve this exact script?")},ConfirmGoal:ask}
- if e=a.Run(ctx,goal,infrastructures.System(),research);e!=nil{return e}
+ if e=a.Run(ctx,goal,research);e!=nil{return e}
  if !*dry{fmt.Println("OK — goal verified and confirmed")};return nil
 }
 

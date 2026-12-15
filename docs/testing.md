@@ -1,3 +1,5 @@
 # Testing
 
 Run go test ./... and go vet ./... from repository root. Tests use fake model and executor; no real machine modification. Run scripts/build.sh for both Linux architectures. Full model and Ubuntu acceptance (#7) is separate: disposable Ubuntu 22.04/24.04, actual Node/OpenChamber install and service health, intentional errors, denied approval, interruption, ARM64, and clean uninstall. Record commands, versions, exit codes and commit SHA in issues; do not claim support until tested.
+
+Machine inventory tests cover fixture parsing, CPU deltas, memory semantics, package selection, bounded output and fresh snapshots after failures and research. CI also runs the no-model doctor command on Linux. Host/container resource differences and alternative package databases require real distro acceptance.

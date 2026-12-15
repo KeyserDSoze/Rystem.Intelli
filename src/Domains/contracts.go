@@ -19,3 +19,8 @@ type Executor interface {
  Run(context.Context, string) Result
 }
 type Approval func(label, script string) bool
+
+// MachineInspector returns a fresh, bounded, local-only summary for the goal.
+type MachineInspector interface {
+ Snapshot(context.Context, string) string
+}

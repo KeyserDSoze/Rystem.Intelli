@@ -21,3 +21,6 @@ jobs:
       - run: |
           tar -xzf dist/intelli-$(cat VERSION)-linux-amd64.tar.gz -C /tmp
           test "$(/tmp/intelli --version)" = "$(cat VERSION)"
+          /tmp/intelli doctor "install nodejs" | tee /tmp/intelli-doctor.txt
+          grep -q "RAM:" /tmp/intelli-doctor.txt
+          grep -q "Installed package database:" /tmp/intelli-doctor.txt
