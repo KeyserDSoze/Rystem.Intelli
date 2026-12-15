@@ -1,1 +1,1 @@
-v0.0.4 automatic and guided execution checkpoint (#11)
+v0.0.4 guided execution final checkpoint (#11)

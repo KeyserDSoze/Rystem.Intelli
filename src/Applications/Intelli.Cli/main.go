@@ -10,6 +10,7 @@ import (
  "strings"
  "unicode"
  "github.com/KeyserDSoze/Rystem.Intelli/src/Business"
+ "github.com/KeyserDSoze/Rystem.Intelli/src/Domains"
  "github.com/KeyserDSoze/Rystem.Intelli/src/Infrastructures"
 )
 var version="0.0.4"
@@ -60,12 +61,12 @@ func run()error{
   if len(query)>500 || strings.ContainsAny(query,"\r\n") || safe(query)!=query {return "",fmt.Errorf("invalid research query")}
   switch tool{
   case "man":
-   if *steps&&!*dry&&!ask("Read local manual "+query+"?"){return "",fmt.Errorf("manual lookup declined")};return infrastructures.Manual(ctx,query)
+   if *steps&&!*dry&&!ask("Read local manual "+query+"?"){return "",domains.ErrDeclined};return infrastructures.Manual(ctx,query)
   case "web":
-   if !ask("Send this search query to Brave: "+query){return "",fmt.Errorf("search declined")}
+   if !ask("Send this search query to Brave: "+query){return "",domains.ErrDeclined}
    return infrastructures.Search(ctx,query)
   case "docs":
-   if !ask("Fetch this official documentation URL: "+query){return "",fmt.Errorf("documentation declined")}
+   if !ask("Fetch this official documentation URL: "+query){return "",domains.ErrDeclined}
    return infrastructures.Documentation(ctx,query)
   default:return "",fmt.Errorf("unknown research tool")
   }

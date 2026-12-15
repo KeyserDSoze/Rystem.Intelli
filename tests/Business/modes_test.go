@@ -55,3 +55,24 @@ func TestRepeatedPlanStops(t *testing.T){
  a:=business.Agent{Inspector:fixedInspector{},Model:m,Executor:r,Attempts:3,Report:func(string){}}
  if e:=a.Run(context.Background(),"goal","");e==nil||len(r.scripts)!=1{t.Fatal(e,r.scripts)}
 }
+
+func TestVerificationDeclined(t *testing.T){
+ m:=&sequenceModel{plans:[]domains.Proposal{plan("first")}};r:=&sequenceExecutor{}
+ a:=business.Agent{Inspector:fixedInspector{},Model:m,Executor:r,Attempts:1,Guided:true,Report:func(string){},Approve:func(label,s string)bool{return label!="Verification"},ConfirmRepair:func(string)bool{return true},ConfirmGoal:func(string)bool{t.Fatal("goal confirmed after denial");return false}}
+ if e:=a.Run(context.Background(),"goal","");e==nil||len(r.scripts)!=1{t.Fatal(e,r.scripts)}
+}
+func TestResearchDeclinedStops(t *testing.T){
+ m:=&sequenceModel{plans:[]domains.Proposal{{Tool:"man",Query:"systemctl"},plan("first")}};r:=&sequenceExecutor{}
+ a:=business.Agent{Inspector:fixedInspector{},Model:m,Executor:r,Attempts:2,Report:func(string){},Research:func(context.Context,string,string)(string,error){return "",domains.ErrDeclined}}
+ if e:=a.Run(context.Background(),"goal","");e==nil||len(r.scripts)!=0||len(m.prompts)!=1{t.Fatal(e,r.scripts)}
+}
+func TestExhaustedFailureDiagnosisDoesNotExecute(t *testing.T){
+ m:=&sequenceModel{plans:[]domains.Proposal{plan("broken"),{ErrorExplanation:"Dependency missing",Script:"must not run"}}};r:=&sequenceExecutor{results:[]domains.Result{{Exit:1,Output:"missing dependency"}}};reports:=[]string{}
+ a:=business.Agent{Inspector:fixedInspector{},Model:m,Executor:r,Attempts:1,Report:func(s string){reports=append(reports,s)}}
+ if e:=a.Run(context.Background(),"goal","");e==nil||len(r.scripts)!=1||!strings.Contains(strings.Join(reports,"\n"),"Failure diagnosis: Dependency missing"){t.Fatal(e,r.scripts,reports)}
+}
+func TestGuidedDryRunDoesNotApproveOrExecute(t *testing.T){
+ m:=&sequenceModel{plans:[]domains.Proposal{plan("first","second")}};r:=&sequenceExecutor{}
+ a:=business.Agent{Inspector:fixedInspector{},Model:m,Executor:r,Attempts:1,Guided:true,DryRun:true,Report:func(string){},Approve:func(string,string)bool{t.Fatal("approval during dry run");return false}}
+ if e:=a.Run(context.Background(),"goal","");e!=nil||len(r.scripts)!=0{t.Fatal(e,r.scripts)}
+}

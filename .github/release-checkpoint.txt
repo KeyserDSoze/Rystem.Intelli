@@ -1,1 +1,1 @@
-Retry v0.0.3 release with authenticated CI release listing (#9)
+Publish experimental v0.0.4 automatic and guided execution (#11)

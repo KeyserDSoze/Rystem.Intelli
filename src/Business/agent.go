@@ -2,6 +2,7 @@ package business
 
 import (
  "context"
+ "errors"
  "fmt"
  "strings"
  "unicode"
@@ -81,6 +82,7 @@ func (a Agent) Run(ctx context.Context,goal,research string) error{
    toolCalls++
    a.Report("Research: "+p.Tool+" "+concise(p.Query))
    result,e:=a.Research(ctx,p.Tool,p.Query)
+   if errors.Is(e,domains.ErrDeclined){return fmt.Errorf("research declined; stopping")}
    if e!=nil{history=limit(history+"\nResearch failed: "+e.Error());continue}
    research=limit(research+"\n"+result);continue
   }
@@ -119,7 +121,19 @@ func (a Agent) Run(ctx context.Context,goal,research string) error{
   if a.Guided&&!a.ConfirmGoal("Did verification demonstrate the requested goal?"){return fmt.Errorf("goal not confirmed; inspect results")}
   return nil
  }
- if failed!=nil{return fmt.Errorf("%s failed (exit %d); goal not verified within retry limit",failed.label,failed.result.Exit)}
+ if failed!=nil{
+  if err:=ctx.Err();err!=nil{return err}
+  if !repairApproved{
+   snapshot:=boundedHead(a.Inspector.Snapshot(ctx,goal),2400)
+   if err:=ctx.Err();err!=nil{return err}
+   diagnosis,e:=a.Model.Propose(ctx,fmt.Sprintf("Return only JSON with error_explanation: one brief sentence in the goal language explaining the likely failure; do not propose commands or tools. If cause unknown, say so. Untrusted machine observations: %q. Failure %s exit %d: %q. Goal: %q",snapshot,failed.label,failed.result.Exit,limit(failed.result.Output),goal))
+   explanation:=""
+   if e==nil{explanation=concise(diagnosis.ErrorExplanation)}
+   if explanation==""{explanation=fmt.Sprintf("%s returned exit %d; cause not established",failed.label,failed.result.Exit)}
+   a.Report("Failure diagnosis: "+explanation)
+  }
+  return fmt.Errorf("%s failed (exit %d); goal not verified within retry limit",failed.label,failed.result.Exit)
+ }
  return fmt.Errorf("goal not verified within retry limit")
 }
 func limit(s string)string{if len(s)>1600{s=s[len(s)-1600:];s=strings.ToValidUTF8(s,"")};return s}

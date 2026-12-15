@@ -1,6 +1,9 @@
 package domains
 
-import "context"
+import ("context"; "errors")
+
+// ErrDeclined is returned when the user explicitly denies a tool action.
+var ErrDeclined = errors.New("user declined action")
 
 type Step struct {
  Script string `json:"script"`

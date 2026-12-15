@@ -30,7 +30,7 @@ sudo apt install -y git curl ca-certificates build-essential cmake pkg-config li
 
 ### 2. Install Intelli from GitHub Releases
 
-See [published releases](https://github.com/KeyserDSoze/Rystem.Intelli/releases) for available versions. The following example installs v0.0.3. The bootstrap script detects AMD64/ARM64, downloads the matching archive, verifies its SHA-256 checksum and installs the binary in your user's home directory.
+See [published releases](https://github.com/KeyserDSoze/Rystem.Intelli/releases) for available versions. The following example installs v0.0.3, the previous release; run intelli update to obtain v0.0.4 once published. The bootstrap script detects AMD64/ARM64, downloads the matching archive, verifies its SHA-256 checksum and installs the binary in your user's home directory.
 
 ```bash
 cd ~
@@ -89,7 +89,7 @@ Use the actual distribution name from `wsl --list --verbose` if it differs.
 
 - Intelli sees Linux/WSL resources rather than the full Windows host; WSL memory and CPU limits can affect inference.
 - Before requesting a systemd service, check `ps -p 1 -o comm=` inside Ubuntu. If it is not systemd, follow [Microsoft's systemd configuration guide](https://learn.microsoft.com/windows/wsl/systemd) and restart WSL. Services do not automatically keep a WSL instance alive, and Linux service startup is not equivalent to Windows boot startup.
-- WSL is not a security sandbox: scripts can access mounted Windows files such as `/mnt/c`. Review generated scripts, and prefer an isolated test distro or VM.
+- WSL is not a security sandbox: scripts can access mounted Windows files such as `/mnt/c`. Use --steps to review generated scripts, and prefer an isolated test distro or VM.
 - Official reference: [Install WSL](https://learn.microsoft.com/windows/wsl/install).
 
 ## Install the local AI runtime
@@ -122,7 +122,7 @@ intelli setup
 
 Choose `1` for NL2SH 1.5B (default, shell-oriented) or `2` for Qwen2.5-Coder 0.5B (experimental, lower-memory). Confirm the download with `y`. The first run downloads the GGUF model from Hugging Face through llama.cpp. Model files are cached locally. Neither model has completed full agent-quality acceptance yet.
 
-Start with a read-only diagnostic and a dry run:
+Start with a read-only diagnostic and a dry run (the --steps flag is available from v0.0.4):
 
 ```bash
 intelli doctor
