@@ -3,6 +3,8 @@ package domains
 import "context"
 
 type Proposal struct {
+ Tool string `json:"tool,omitempty"`
+ Query string `json:"query,omitempty"`
  Script string `json:"script"`
  Verify string `json:"verify"`
 }

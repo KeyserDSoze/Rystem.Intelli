@@ -8,6 +8,7 @@ import (
  "strings"
  "sync"
  "time"
+ "unicode"
  "github.com/KeyserDSoze/Rystem.Intelli/src/Domains"
 )
 type bounded struct{ mu sync.Mutex; s string }
@@ -16,6 +17,7 @@ func (b *bounded) String()string{b.mu.Lock();defer b.mu.Unlock();return b.s}
 
 type Shell struct{}
 func (Shell) Run(ctx context.Context, script string) domains.Result {
+ if strings.IndexFunc(script,func(r rune)bool{return r!='\n'&&r!='\t'&&(unicode.IsControl(r)||unicode.In(r,unicode.Cf))})>=0{return domains.Result{Exit:2,Output:"Unsafe control characters in script"}}
  if os.Geteuid()==0{return domains.Result{Exit:1,Output:"Refusing root execution"}}
  ctx,cancel:=context.WithTimeout(ctx,10*time.Minute);defer cancel()
  check:=exec.CommandContext(ctx,"bash","-n");check.Stdin=strings.NewReader(script)

@@ -28,7 +28,7 @@ func SaveModel(name string)error{
  return os.WriteFile(p,[]byte(name+"\n"),0600)
 }
 func SelectedModel()(string,error){p,e:=configPath();if e!=nil{return "",e};b,e:=os.ReadFile(p);if os.IsNotExist(e){return "nl2sh",nil};if e!=nil{return "",e};name:=strings.TrimSpace(string(b));if _,ok:=Models[name];!ok{return "",fmt.Errorf("unknown configured model")};return name,nil}
-type LocalModel struct{ url,key string; client *http.Client; cmd *exec.Cmd }
+type LocalModel struct{ url,key string; client *http.Client; cmd *exec.Cmd; done chan error }
 func StartModel(ctx context.Context,name string)(*LocalModel,error){
  id,ok:=Models[name];if !ok{return nil,fmt.Errorf("unknown model")}
  bin,e:=exec.LookPath("llama-server");if e!=nil{return nil,fmt.Errorf("install llama-server from llama.cpp and add it to PATH: %w",e)}
@@ -38,10 +38,12 @@ func StartModel(ctx context.Context,name string)(*LocalModel,error){
  cmd:=exec.CommandContext(ctx,bin,"-hf",id,"--host","127.0.0.1","--port",fmt.Sprint(port),"--api-key",token,"-ngl","0","-c","4096")
  cmd.Stderr=os.Stderr
  if e=cmd.Start();e!=nil{return nil,e}
- m:=&LocalModel{url:url,key:token,client:&http.Client{Timeout:3*time.Minute,Transport:&http.Transport{}},cmd:cmd}
+ m:=&LocalModel{url:url,key:token,client:&http.Client{Timeout:3*time.Minute,Transport:&http.Transport{}},cmd:cmd,done:make(chan error,1)}
+ go func(){m.done<-cmd.Wait();close(m.done)}()
  deadline:=time.NewTimer(15*time.Minute);defer deadline.Stop()
  tick:=time.NewTicker(time.Second);defer tick.Stop()
  for {select{
+ case err:=<-m.done:return nil,fmt.Errorf("llama-server exited during startup: %v",err)
  case <-ctx.Done():m.Close();return nil,ctx.Err()
  case <-deadline.C:m.Close();return nil,fmt.Errorf("model startup timeout")
  case <-tick.C:
@@ -49,7 +51,7 @@ func StartModel(ctx context.Context,name string)(*LocalModel,error){
   response,err:=m.client.Do(req);if err==nil{response.Body.Close();if response.StatusCode==200{return m,nil}}
  }}
 }
-func(m *LocalModel)Close(){_ = m.cmd.Process.Kill();_ = m.cmd.Wait()}
+func(m *LocalModel)Close(){_ = m.cmd.Process.Kill();<-m.done}
 func(m *LocalModel)Propose(ctx context.Context,prompt string)(domains.Proposal,error){
  var p domains.Proposal
  body,_:=json.Marshal(map[string]any{"messages":[]map[string]string{{"role":"user","content":prompt}},"temperature":0.1,"max_tokens":900,"response_format":map[string]string{"type":"json_object"}})

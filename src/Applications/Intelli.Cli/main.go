@@ -35,7 +35,19 @@ func run()error{
  if len(research)>3500{research=research[:3500]}
  name,e:=infrastructures.SelectedModel();if e!=nil{return e}
  m,e:=infrastructures.StartModel(ctx,name);if e!=nil{return e};defer m.Close()
- a:=business.Agent{Model:m,Executor:infrastructures.Shell{},Attempts:*attempts,DryRun:*dry,Report:func(s string){fmt.Println(safe(s))},Approve:func(label,s string)bool{fmt.Printf("\n%s:\n%s\n",label,safe(s));return ask("Approve this exact script?")},ConfirmGoal:ask}
+ a:=business.Agent{Model:m,Executor:infrastructures.Shell{},Attempts:*attempts,DryRun:*dry,Research:func(ctx context.Context,tool,query string)(string,error){
+  if len(query)>500 || strings.ContainsAny(query,"\r\n") || safe(query)!=query {return "",fmt.Errorf("invalid research query")}
+  switch tool{
+  case "man":return infrastructures.Manual(ctx,query)
+  case "web":
+   if !ask("Send this search query to Brave: "+query){return "",fmt.Errorf("search declined")}
+   return infrastructures.Search(ctx,query)
+  case "docs":
+   if !ask("Fetch this official documentation URL: "+query){return "",fmt.Errorf("documentation declined")}
+   return infrastructures.Documentation(ctx,query)
+  default:return "",fmt.Errorf("unknown research tool")
+  }
+ },Report:func(s string){fmt.Println(safe(s))},Approve:func(label,s string)bool{if safe(s)!=s {fmt.Println("Script contains unsafe control characters; refusing.");return false};fmt.Printf("\n%s:\n%s\n",label,s);return ask("Approve this exact script?")},ConfirmGoal:ask}
  if e=a.Run(ctx,goal,infrastructures.System(),research);e!=nil{return e}
  if !*dry{fmt.Println("OK — goal verified and confirmed")};return nil
 }

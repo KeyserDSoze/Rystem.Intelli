@@ -4,6 +4,7 @@ import (
  "context"
  "encoding/json"
  "fmt"
+ "html"
  "io"
  "net/http"
  "net/url"
@@ -30,4 +31,21 @@ func Search(ctx context.Context,q string)(string,error){
  if e=json.NewDecoder(io.LimitReader(r.Body,1<<20)).Decode(&out);e!=nil{return "",e}
  var s strings.Builder;for _,v:=range out.Web.Results{fmt.Fprintf(&s,"%s\n%s\n%s\n",v.Title,v.URL,v.Description)}
  return s.String(),nil
+}
+
+var docHosts=map[string]bool{"documentation.ubuntu.com":true,"help.ubuntu.com":true,"manpages.ubuntu.com":true,"docs.docker.com":true,"nodejs.org":true,"docs.github.com":true,"www.freedesktop.org":true}
+var hiddenHTML=regexp.MustCompile("(?is)<(script|style)[^>]*>.*?</(script|style)>")
+var tags=regexp.MustCompile("(?s)<[^>]*>")
+func Documentation(ctx context.Context,raw string)(string,error){
+ u,e:=url.Parse(raw)
+ if e!=nil||u.Scheme!="https"||!docHosts[u.Host]||u.User!=nil{return "",fmt.Errorf("documentation host is not allowlisted")}
+ req,e:=http.NewRequestWithContext(ctx,"GET",u.String(),nil);if e!=nil{return "",e}
+ client:=http.Client{Timeout:20*time.Second,Transport:&http.Transport{},CheckRedirect:func(*http.Request,[]*http.Request)error{return http.ErrUseLastResponse}}
+ r,e:=client.Do(req);if e!=nil{return "",e};defer r.Body.Close()
+ if r.StatusCode!=200{return "",fmt.Errorf("documentation HTTP %d",r.StatusCode)}
+ rawBody,e:=io.ReadAll(io.LimitReader(r.Body,1<<20));if e!=nil{return "",e}
+ body:=html.UnescapeString(tags.ReplaceAllString(hiddenHTML.ReplaceAllString(string(rawBody)," ")," "))
+ body=strings.Join(strings.Fields(body)," ")
+ if len(body)>3500{body=body[:3500]}
+ return "Documentation source: "+u.String()+"\n"+body,nil
 }
