@@ -1,1 +1,1 @@
-v0.0.4 guided execution final checkpoint (#11)
+v0.0.5 reliability hardening checkpoint (#12)

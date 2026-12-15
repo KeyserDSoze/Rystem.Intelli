@@ -9,7 +9,16 @@ type Step struct {
  Script string `json:"script"`
  Explanation string `json:"explanation"`
 }
+// Check is interpreted by the host, never as shell text.
+type Check struct {
+ Kind string `json:"kind"`
+ Target string `json:"target"`
+}
+type Checker interface {
+ Check(context.Context, Check) Result
+}
 type Proposal struct {
+ Checks []Check `json:"checks,omitempty"`
  Steps []Step `json:"steps,omitempty"`
  Explanation string `json:"explanation,omitempty"`
  ErrorExplanation string `json:"error_explanation,omitempty"`

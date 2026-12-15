@@ -30,7 +30,7 @@ sudo apt install -y git curl ca-certificates build-essential cmake pkg-config li
 
 ### 2. Install Intelli from GitHub Releases
 
-See [published releases](https://github.com/KeyserDSoze/Rystem.Intelli/releases) for available versions. The following example installs v0.0.3, the previous release; run intelli update to obtain v0.0.4 once published. The bootstrap script detects AMD64/ARM64, downloads the matching archive, verifies its SHA-256 checksum and installs the binary in your user's home directory.
+See [published releases](https://github.com/KeyserDSoze/Rystem.Intelli/releases) for available versions. The following example installs v0.0.3; run intelli update to obtain the most recent published version. The bootstrap script detects AMD64/ARM64, downloads the matching archive, verifies its SHA-256 checksum and installs the binary in your user's home directory.
 
 ```bash
 cd ~
@@ -43,10 +43,11 @@ grep -qxF 'export PATH="$HOME/.local/bin:$PATH"' ~/.bashrc 2>/dev/null || \
   echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.bashrc
 
 intelli --version
+intelli update
 intelli doctor
 ```
 
-If you already cloned the repository, enter the existing checkout and use `git pull --ff-only` instead of cloning again. Expected version for this example: `0.0.3`. The doctor command does not need the AI runtime.
+If you already cloned the repository, enter the existing checkout and use `git pull --ff-only` instead of cloning again. Before updating, the example version is `0.0.3`; after updating, use `intelli --version` to see the current release. The doctor command does not need the AI runtime.
 
 Continue with [Install the local AI runtime](#install-the-local-ai-runtime).
 
@@ -146,7 +147,7 @@ intelli --steps "Install Node.js and configure OpenChamber"
 intelli --dry-run "Install Node.js and configure OpenChamber"
 ```
 
-Automatic mode prints planned scripts, executes them without per-step approval, feeds failures back into the model, refreshes the machine state and runs generated verification. Guided mode explains each step in one short sentence, shows exact commands, asks before executing them, explains failures, asks whether to attempt repair, and approves each repair and verification separately. A declined step stops the run; earlier changes are not rolled back. Dry-run never executes generated shell scripts. External tool queries still require approval; native sudo may prompt (cached credentials may not). Automatic mode can change the system without further confirmation; it is not sandboxed. Use --steps or --dry-run for untrusted or important systems. A generated verification exit of zero is not proof of actual success. Releases through v0.0.3 use the previous always-confirm behavior.
+Automatic mode prints planned scripts, executes a small allowlist of read-only commands without per-step approval, asks before any other script, feeds failures back into the model, refreshes the machine state and runs generated verification. Guided mode explains each step in one short sentence, shows exact commands, asks before executing them, explains failures, asks whether to attempt repair, and approves each repair and verification separately. A declined step stops the run; earlier changes are not rolled back. Dry-run never executes generated shell scripts. External tool queries still require approval; native sudo may prompt (cached credentials may not). From v0.0.5 unrecognized or privileged scripts require exact approval even in automatic mode. This is a conservative allowlist, not a sandbox. Use --steps or --dry-run for untrusted or important systems. Prefer host-interpreted typed checks (command, package, service, file, nonempty_file); a generated shell verification exit of zero is not proof of actual success. Even typed checks only prove the selected conditions, not complete goal coverage. Releases through v0.0.3 use the previous always-confirm behavior.
 
 ## Usage
 
@@ -161,7 +162,7 @@ Setup offers NL2SH 1.5B and experimental Qwen2.5-Coder 0.5B. Model files are cac
 
 Every proposal (including research and repair turns) receives a fresh local machine summary: OS/kernel/architecture, sampled CPU usage/load, RAM/swap, root disk, package managers, installed package count and goal-relevant versions, and executable availability. The summary is bounded and not a complete inventory. Unknown metrics stay unknown; CPU/memory may reflect the host in containers. `intelli doctor [goal]` displays the same context without starting a model. No hostnames, user names, environment dumps, or private paths are collected. External searches still require explicit query approval.
 
-Guided mode requires user review of each execution and verification script. Automatic mode does not; the shell is not sandboxed. Never run Intelli as root; sudo prompts are native. Repair attempts are bounded; partial changes may remain. OK means generated verification passed (plus explicit user confirmation in guided mode), not independently proven success. Neither a small model nor syntax checks can guarantee safety.
+Guided mode requires user review of each execution and verification script. Automatic mode approves non-allowlisted scripts; the shell is not sandboxed. Never run Intelli as root; sudo prompts are native. Repair attempts are bounded; partial changes may remain. OK reports host checks or generated verification passed (plus explicit user confirmation in guided mode); selected conditions do not establish complete goal coverage. Neither a small model nor syntax checks can guarantee safety.
 
 ## Updates
 

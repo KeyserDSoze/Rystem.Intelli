@@ -9,16 +9,17 @@ import (
  "os/signal"
  "strings"
  "unicode"
+ "syscall"
  "github.com/KeyserDSoze/Rystem.Intelli/src/Business"
  "github.com/KeyserDSoze/Rystem.Intelli/src/Domains"
  "github.com/KeyserDSoze/Rystem.Intelli/src/Infrastructures"
 )
-var version="0.0.4"
+var version="0.0.5"
 func main(){if e:=run();e!=nil{fmt.Fprintln(os.Stderr,"Intelli:",e);os.Exit(1)}}
 func run()error{
  if len(os.Args)==2 && (os.Args[1]=="--version"||os.Args[1]=="version"){fmt.Println(version);return nil}
  if os.Geteuid()==0{return fmt.Errorf("run as a normal user, not root")}
- ctx,stop:=signal.NotifyContext(context.Background(),os.Interrupt);defer stop()
+ ctx,stop:=signal.NotifyContext(context.Background(),os.Interrupt,syscall.SIGTERM);defer stop()
  if len(os.Args)>1 && os.Args[1]=="update"{
   f:=flag.NewFlagSet("intelli update",flag.ContinueOnError)
   check:=f.Bool("check",false,"check for updates without installing")
@@ -54,10 +55,11 @@ func run()error{
  if *man!=""{s,e:=infrastructures.Manual(ctx,*man);if e!=nil{return e};research+=s}
  if *web!=""{if !ask("Send this search query to Brave: "+safe(*web)){return fmt.Errorf("search declined")};s,e:=infrastructures.Search(ctx,*web);if e!=nil{return e};fmt.Println(safe(s));research+="\n"+s}
  if len(research)>1600{research=strings.ToValidUTF8(research[:1600],"")}
- if !*steps&&!*dry{fmt.Fprintln(os.Stderr,"Automatic mode: generated scripts execute without step approval; use --steps to review or --dry-run to inspect. Not sandboxed.")}
+ if !*steps&&!*dry{fmt.Fprintln(os.Stderr,"Automatic mode: known read-only commands run unattended; other scripts require review. Use --steps to review everything. Not sandboxed.")}
  name,e:=infrastructures.SelectedModel();if e!=nil{return e}
  m,e:=infrastructures.StartModel(ctx,name);if e!=nil{return e};defer m.Close()
- a:=business.Agent{Inspector:infrastructures.Machine{},Model:m,Executor:infrastructures.Shell{},Attempts:*attempts,DryRun:*dry,Guided:*steps,ConfirmRepair:ask,Research:func(ctx context.Context,tool,query string)(string,error){
+ deterministic:=false
+ a:=business.Agent{Checker:infrastructures.Checker{},ReviewRequired:business.ReviewRequired,Verified:func(v bool){deterministic=v},Inspector:infrastructures.Machine{},Model:m,Executor:infrastructures.Shell{},Attempts:*attempts,DryRun:*dry,Guided:*steps,ConfirmRepair:ask,Research:func(ctx context.Context,tool,query string)(string,error){
   if len(query)>500 || strings.ContainsAny(query,"\r\n") || safe(query)!=query {return "",fmt.Errorf("invalid research query")}
   switch tool{
   case "man":
@@ -72,7 +74,7 @@ func run()error{
   }
  },Report:func(s string){fmt.Println(safe(s))},Approve:func(label,s string)bool{if safe(s)!=s {fmt.Println("Script contains unsafe control characters; refusing.");return false};return ask("Approve "+label+"?")},ConfirmGoal:ask}
  if e=a.Run(ctx,goal,research);e!=nil{return e}
- if !*dry{if *steps{fmt.Println("OK — verification passed and user confirmed")}else{fmt.Println("OK — generated verification passed (not independent proof of goal)")}};return nil
+ if !*dry{if *steps{fmt.Println("OK — verification passed and user confirmed")}else if deterministic{fmt.Println("OK — host checks passed (coverage depends on selected checks)")}else{fmt.Println("OK — generated verification passed (not independent proof of goal)")}};return nil
 }
 
 // Render control and format characters visibly, so generated text cannot hide commands.
