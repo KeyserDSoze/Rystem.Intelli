@@ -21,3 +21,5 @@ Reliability tests cover fail-closed automatic policy, deterministic check failur
 Real model dry-run acceptance is an explicit separate workflow (Actions > Real model dry-run acceptance or .github/model-checkpoint.txt), pinned to upstream CPU runtime b13335 with verified archive SHA-256. It tests both available GGUF models on actual English and Italian diagnostics, using the production agent and schema, without ever executing generated scripts. It is not a full installation, repair or privileged acceptance test. Standard CI skips TestRealModelDryRun unless INTELLI_REAL_MODEL is set.
 
 The runtime installer is exercised on Ubuntu AMD64 in the real-model workflow, using the same pinned runtime and checksums as bootstrap --with-runtime. ARM64 and WSL installation acceptance remain outstanding. Use bash -n for all shipped shell scripts in standard CI.
+
+Operations tests exercise private state, undo conflict detection, bounded history, keyless HTML fixtures, sandbox fail-closed behavior, diagnostics and strict duplicate-key rejection. Actual sandbox support depends on kernel/user namespace policy and requires a separate integration test.

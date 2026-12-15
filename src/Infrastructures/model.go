@@ -66,9 +66,11 @@ func(m *LocalModel)Propose(ctx context.Context,prompt string)(domains.Proposal,e
 func decodeProposal(body io.Reader)(domains.Proposal,error){
  var p domains.Proposal
  var out struct{Choices []struct{FinishReason string `json:"finish_reason"`;Message struct{Content string}}}
- envelope:=json.NewDecoder(io.LimitReader(body,1<<20));if e:=envelope.Decode(&out);e!=nil{return p,e};var trailing any;if envelope.Decode(&trailing)!=io.EOF{return p,fmt.Errorf("trailing model envelope")}
+ raw,e:=io.ReadAll(io.LimitReader(body,(1<<20)+1));if e!=nil{return p,e};if len(raw)>1<<20{return p,fmt.Errorf("model response exceeds limit")}
+ envelope:=json.NewDecoder(bytes.NewReader(raw));if e:=envelope.Decode(&out);e!=nil{return p,e};var trailing any;if envelope.Decode(&trailing)!=io.EOF{return p,fmt.Errorf("trailing model envelope")}
  if len(out.Choices)!=1{return p,fmt.Errorf("missing model choice")}
  if out.Choices[0].FinishReason!="stop"{return p,fmt.Errorf("incomplete model generation: %s",out.Choices[0].FinishReason)}
+ if err:=rejectDuplicateKeys(out.Choices[0].Message.Content);err!=nil{return p,err}
  d:=json.NewDecoder(strings.NewReader(out.Choices[0].Message.Content));d.DisallowUnknownFields()
  if e:=d.Decode(&p);e!=nil{return p,e};var extra any;if d.Decode(&extra)!=io.EOF{return p,fmt.Errorf("trailing model output")}
  return p,nil
@@ -79,4 +81,24 @@ func proposalSchema()map[string]any{
  step:=map[string]any{"type":"object","properties":map[string]any{"script":s,"explanation":s},"required":[]string{"script","explanation"},"additionalProperties":false}
  check:=map[string]any{"type":"object","properties":map[string]any{"kind":map[string]any{"type":"string","enum":[]string{"command","package","service","file","nonempty_file"}},"target":s},"required":[]string{"kind","target"},"additionalProperties":false}
  return map[string]any{"type":"object","properties":map[string]any{"steps":map[string]any{"type":"array","items":step},"checks":map[string]any{"type":"array","items":check},"script":s,"explanation":s,"error_explanation":s,"verify":s,"verification_explanation":s,"tool":s,"query":s},"additionalProperties":false}
+}
+
+func rejectDuplicateKeys(s string)error{
+ d:=json.NewDecoder(strings.NewReader(s))
+ var walk func(int)error
+ walk=func(depth int)error{
+  if depth>20{return fmt.Errorf("model JSON too deeply nested")}
+  t,e:=d.Token();if e!=nil{return e}
+  if delim,ok:=t.(json.Delim);ok{
+   switch delim{
+   case '{':
+    seen:=map[string]bool{};for d.More(){k,e:=d.Token();if e!=nil{return e};key,ok:=k.(string);if !ok{return fmt.Errorf("invalid JSON key")};key=strings.ToLower(key);if seen[key]{return fmt.Errorf("duplicate model JSON key")};seen[key]=true;if e=walk(depth+1);e!=nil{return e}}
+   case '[':for d.More(){if e=walk(depth+1);e!=nil{return e}}
+   default:return fmt.Errorf("invalid JSON delimiter")
+   }
+   _,e=d.Token();return e
+  }
+  return nil
+ }
+ return walk(0)
 }

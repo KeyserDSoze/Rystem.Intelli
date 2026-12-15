@@ -1,1 +1,1 @@
-v0.0.5 runtime installer and reliability checkpoint (#12 #13)
+v0.0.6 operational hardening checkpoint (#14)

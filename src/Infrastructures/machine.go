@@ -101,12 +101,12 @@ func (Machine)Snapshot(ctx context.Context,goal string)string{
  lines:=[]string{"OS: "+osSummary(release),"Kernel: "+kernel+"; architecture: "+runtime.GOARCH,fmt.Sprintf("CPU: %d logical (Go-visible); aggregate busy %s; load 1/5/15m %s",runtime.NumCPU(),cpuPercent(first,second),loadText),memorySummary(readSmall("/proc/meminfo"))}
  var st syscall.Statfs_t
  disk:="unknown";if syscall.Statfs("/",&st)==nil&&st.Bsize>0&&st.Bfree<=st.Blocks&&st.Bavail<=st.Blocks{unit:=float64(st.Bsize)/(1024*1024*1024);disk=fmt.Sprintf("%.1f GiB used / %.1f GiB total; %.1f GiB user-available",float64(st.Blocks-st.Bfree)*unit,float64(st.Blocks)*unit,float64(st.Bavail)*unit)}
- lines=append(lines,"Root disk: "+disk)
+ lines=append(lines,"Root disk: "+disk,cgroupSummary())
  available:=[]string{};for _,name:=range commonTools{if _,e:=exec.LookPath(name);e==nil{available=append(available,name)}}
  lines=append(lines,"Common executables found on PATH: "+unknown(strings.Join(available,", ")))
  // The init name is public operational metadata, not a process inventory.
  lines=append(lines,"PID 1 init: "+unknown(clean(readSmall("/proc/1/comm"),48)))
  manager,entries,ok:=inventory(ctx);if ok{lines=append(lines,fmt.Sprintf("Installed package database: %s; %d installed records",manager,len(entries)),"Selected installed versions (not exhaustive): "+unknown(strings.Join(selectedPackages(entries,goal),", ")))}else{lines=append(lines,"Installed package database: unknown (not proof of absence)")}
- lines=append(lines,"Resource scope: /proc host view; container quotas may differ. Verify omitted packages and tools locally.")
+ lines=append(lines,"Resource scope: /proc host view; cgroup limits shown when available; ancestor limits may differ. Verify omitted packages and tools locally.")
  result:=strings.Join(lines,"\n");if len(result)>snapshotBudget{result=strings.ToValidUTF8(result[:snapshotBudget-16],"")+" [truncated]"};return result
 }

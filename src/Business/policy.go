@@ -23,7 +23,7 @@ func verificationText(p domains.Proposal)string{
 // Only exact, known read-only command lines qualify for unattended Bash execution.
 // This is an allowlist, not a shell parser or a sandbox.
 func ReviewRequired(script string)bool{
- s:=strings.TrimSpace(script)
+ s:=strings.Trim(script," \t\r\n")
  switch s{
  case "df -h","df -h /","free -h","uptime","uname -a","uname -r","nproc","lsblk","lsblk -f","pwd","id","whoami","cat /etc/os-release","cat /proc/meminfo","cat /proc/loadavg":
   return false

@@ -160,6 +160,24 @@ intelli --dry-run "Install Node.js and configure OpenChamber"
 
 Automatic mode prints planned scripts, executes a small allowlist of read-only commands without per-step approval, asks before any other script, feeds failures back into the model, refreshes the machine state and runs generated verification. Guided mode explains each step in one short sentence, shows exact commands, asks before executing them, explains failures, asks whether to attempt repair, and approves each repair and verification separately. A declined step stops the run; earlier changes are not rolled back. Dry-run never executes generated shell scripts. External tool queries still require approval; native sudo may prompt (cached credentials may not). From v0.0.5 unrecognized or privileged scripts require exact approval even in automatic mode. This is a conservative allowlist, not a sandbox. Use --steps or --dry-run for untrusted or important systems. Prefer host-interpreted typed checks (command, package, service, file, nonempty_file); a generated shell verification exit of zero is not proof of actual success. Even typed checks only prove the selected conditions, not complete goal coverage. Releases through v0.0.3 use the previous always-confirm behavior.
 
+## Local operations (v0.0.6)
+
+```bash
+intelli chat --steps
+intelli history
+intelli --no-history --dry-run "Show disk space"
+intelli inspect processes
+intelli inspect services
+intelli inspect ports
+intelli inspect containers
+intelli inspect disks
+intelli file write example.conf ./example.conf
+intelli undo REVISION_ID
+intelli --sandbox --steps "Try a shell command without host writes"
+```
+
+Chat retains a small previous-goal/status context in memory only. History stores private run metadata, not prompts, commands or output. Managed-file writes are limited to Intelli's private XDG state directory; undo checks that the file has not changed since the revision. It cannot undo arbitrary shell operations, installations or systemd changes. Install bubblewrap separately (Ubuntu: sudo apt install bubblewrap) for experimental sandbox mode; a failed isolation probe stops execution, not a fallback. The sandbox has no host home or network, cannot install host packages, and is not a full security guarantee. Local inference and machine inspection still run outside it.
+
 ## Usage
 
 ```bash
@@ -169,9 +187,9 @@ intelli --web "Ubuntu OpenChamber official installation" "Install OpenChamber"
 intelli --attempts 5 "Fix my application service"
 ```
 
-Setup offers NL2SH 1.5B and experimental Qwen2.5-Coder 0.5B. Model files are cached by llama.cpp. No cloud inference. Initial model download needs Internet; search is optional (BRAVE_SEARCH_API_KEY) and requires explicit query approval. The agent can request local manuals, approved Brave searches, and approved HTTPS fetches from a fixed official-documentation host allowlist during planning and repair (three research calls max). Search supplies snippets, and HTML retrieval extracts bounded plain text; these are not guaranteed complete or accurate.
+Setup offers NL2SH 1.5B and experimental Qwen2.5-Coder 0.5B. Model files are cached by llama.cpp. No cloud inference. Initial model download needs Internet; search is optional and requires explicit query approval. Brave is used when BRAVE_SEARCH_API_KEY is set; otherwise the best-effort DuckDuckGo HTML search returns public links and may fail if blocked or changed. The agent can request local manuals, approved Brave searches, and approved HTTPS fetches from a fixed official-documentation host allowlist during planning and repair (three research calls max). Search supplies snippets, and HTML retrieval extracts bounded plain text; these are not guaranteed complete or accurate.
 
-Every proposal (including research and repair turns) receives a fresh local machine summary: OS/kernel/architecture, sampled CPU usage/load, RAM/swap, root disk, package managers, installed package count and goal-relevant versions, and executable availability. The summary is bounded and not a complete inventory. Unknown metrics stay unknown; CPU/memory may reflect the host in containers. `intelli doctor [goal]` displays the same context without starting a model. No hostnames, user names, environment dumps, or private paths are collected. External searches still require explicit query approval.
+Every proposal (including research and repair turns) receives a fresh local machine summary: OS/kernel/architecture, sampled CPU usage/load, RAM/swap, root disk, package managers, installed package count and goal-relevant versions, and executable availability. The summary is bounded and not a complete inventory. Unknown metrics stay unknown; CPU/memory may reflect the host in containers; current cgroup v2 limits are included when available. `intelli doctor [goal]` displays the same context without starting a model. No hostnames, user names, environment dumps, or private paths are collected. External searches still require explicit query approval.
 
 Guided mode requires user review of each execution and verification script. Automatic mode approves non-allowlisted scripts; the shell is not sandboxed. Never run Intelli as root; sudo prompts are native. Repair attempts are bounded; partial changes may remain. Automatic OK reports host checks passed; generated shell verification alone reports completion without independent proof. Guided mode additionally asks the user to confirm the goal. Selected conditions do not establish complete goal coverage. Neither a small model nor syntax checks can guarantee safety.
 

@@ -31,7 +31,7 @@ func (s Shell) Run(ctx context.Context, script string) domains.Result {
  check.Env=[]string{"PATH=/usr/bin:/bin","LANG=C"}
  if out,err:=check.CombinedOutput();err!=nil{if ctx.Err()!=nil{return domains.Result{Exit:124,Output:ctx.Err().Error()}};return domains.Result{Exit:2,Output:string(out)+err.Error()}}
  cmd:=exec.CommandContext(ctx,bash,"-e","-o","pipefail","-c",script)
- cmd.Env=[]string{"PATH=/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin","HOME="+os.Getenv("HOME"),"LANG=C.UTF-8","TERM="+os.Getenv("TERM")}
+ cmd.Env=[]string{"PATH=/usr/bin:/bin:/usr/sbin:/sbin:/usr/local/bin","HOME="+os.Getenv("HOME"),"LANG=C.UTF-8","TERM="+os.Getenv("TERM")}
  configureCancellation(cmd,!hasTerminal()||!business.ReviewRequired(script))
  // No stdin forwarding: sudo uses its native controlling terminal, never a captured password.
  var b bounded;cmd.Stdout=&b;cmd.Stderr=&b
