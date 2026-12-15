@@ -21,3 +21,5 @@ Automatic is the default from v0.0.4; no step approval callbacks. Guided mode re
 ## Reliability boundary (v0.0.5)
 
 Automatic execution is unattended only for an exact, small read-only command allowlist. Other scripts, including privilege escalation and generated shell verification, require review even without --steps. Typed host checks validate executable presence, installed native packages, active services and regular files without running arbitrary shell. Their selection remains model-driven, so goal coverage is not guaranteed. Local model responses use constrained JSON schema, reject truncated generations, and use an 8192-token single-slot context. Detached commands receive process-group cancellation; interactive terminal scripts retain native sudo behavior and may leave descendants. The shell is not a sandbox.
+
+The model-acceptance workflow pins the CPU runtime archive b13335 and checks its SHA-256; it exercises actual inference in dry-run mode only. No generated command is executed by this workflow.

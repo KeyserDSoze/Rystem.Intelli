@@ -162,7 +162,7 @@ Setup offers NL2SH 1.5B and experimental Qwen2.5-Coder 0.5B. Model files are cac
 
 Every proposal (including research and repair turns) receives a fresh local machine summary: OS/kernel/architecture, sampled CPU usage/load, RAM/swap, root disk, package managers, installed package count and goal-relevant versions, and executable availability. The summary is bounded and not a complete inventory. Unknown metrics stay unknown; CPU/memory may reflect the host in containers. `intelli doctor [goal]` displays the same context without starting a model. No hostnames, user names, environment dumps, or private paths are collected. External searches still require explicit query approval.
 
-Guided mode requires user review of each execution and verification script. Automatic mode approves non-allowlisted scripts; the shell is not sandboxed. Never run Intelli as root; sudo prompts are native. Repair attempts are bounded; partial changes may remain. OK reports host checks or generated verification passed (plus explicit user confirmation in guided mode); selected conditions do not establish complete goal coverage. Neither a small model nor syntax checks can guarantee safety.
+Guided mode requires user review of each execution and verification script. Automatic mode approves non-allowlisted scripts; the shell is not sandboxed. Never run Intelli as root; sudo prompts are native. Repair attempts are bounded; partial changes may remain. Automatic OK reports host checks passed; generated shell verification alone reports completion without independent proof. Guided mode additionally asks the user to confirm the goal. Selected conditions do not establish complete goal coverage. Neither a small model nor syntax checks can guarantee safety.
 
 ## Updates
 

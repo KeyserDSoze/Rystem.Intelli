@@ -40,7 +40,12 @@ func run()error{
  }
  if len(os.Args)>1 && os.Args[1]=="doctor"{fmt.Println(safe((infrastructures.Machine{}).Snapshot(ctx,strings.Join(os.Args[2:]," "))));return ctx.Err()}
  in:=bufio.NewReader(os.Stdin)
- ask:=func(q string)bool{fmt.Print(q+" [y/N]: ");s,e:=in.ReadString('\n');return e==nil && (strings.EqualFold(strings.TrimSpace(s),"y")||strings.EqualFold(strings.TrimSpace(s),"s"))}
+ ask:=func(q string)bool{
+  if ctx.Err()!=nil{return false};fmt.Print(q+" [y/N]: ")
+  result:=make(chan bool,1)
+  go func(){s,e:=in.ReadString('\n');result<-e==nil&&(strings.EqualFold(strings.TrimSpace(s),"y")||strings.EqualFold(strings.TrimSpace(s),"s"))}()
+  select{case <-ctx.Done():return false;case ok:=<-result:return ok}
+ }
  if len(os.Args)>1 && os.Args[1]=="setup"{
   fmt.Print("1. NL2SH 1.5B (default)\n2. Qwen2.5-Coder 0.5B (experimental)\nChoose [1/2]: ")
   s,e:=in.ReadString('\n');if e!=nil{return e};name:="nl2sh";switch strings.TrimSpace(s){case "","1":case "2":name="lite";default:return fmt.Errorf("invalid selection")}
@@ -74,7 +79,7 @@ func run()error{
   }
  },Report:func(s string){fmt.Println(safe(s))},Approve:func(label,s string)bool{if safe(s)!=s {fmt.Println("Script contains unsafe control characters; refusing.");return false};return ask("Approve "+label+"?")},ConfirmGoal:ask}
  if e=a.Run(ctx,goal,research);e!=nil{return e}
- if !*dry{if *steps{fmt.Println("OK — verification passed and user confirmed")}else if deterministic{fmt.Println("OK — host checks passed (coverage depends on selected checks)")}else{fmt.Println("OK — generated verification passed (not independent proof of goal)")}};return nil
+ if !*dry{if *steps{fmt.Println("OK — verification passed and user confirmed")}else if deterministic{fmt.Println("OK — host checks passed (coverage depends on selected checks)")}else{fmt.Println("Completed — generated verification passed; goal not independently verified")}};return nil
 }
 
 // Render control and format characters visibly, so generated text cannot hide commands.

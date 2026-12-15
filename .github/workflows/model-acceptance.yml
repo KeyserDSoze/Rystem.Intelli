@@ -1,0 +1,40 @@
+name: Real model dry-run acceptance
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/model-checkpoint.txt']
+permissions:
+  contents: read
+jobs:
+  model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        model: [nl2sh, lite]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Fetch pinned CPU runtime
+        run: |
+          tmp="$RUNNER_TEMP/llama"
+          mkdir -p "$tmp"
+          curl -fL --retry 2 --proto '=https' --proto-redir '=https' https://github.com/ggml-org/llama.cpp/releases/download/b13335/llama-b13335-bin-ubuntu-x64.tar.gz -o "$tmp/runtime.tar.gz"
+          echo "68014731fa55d175a907b4ece891da0523ac4cc6e323e90bd3d442076c5d2a1c  $tmp/runtime.tar.gz" | sha256sum -c -
+          tar -xzf "$tmp/runtime.tar.gz" -C "$tmp"
+          bin="$(find "$tmp" -type f -name llama-server -print -quit)"
+          test -n "$bin"
+          dir="$(dirname "$bin")"
+          echo "$dir" >> "$GITHUB_PATH"
+          echo "LD_LIBRARY_PATH=$dir" >> "$GITHUB_ENV"
+      - name: Check runtime
+        run: llama-server --version
+      - name: Actual inference (never execute generated commands)
+        env:
+          INTELLI_REAL_MODEL: ${{ matrix.model }}
+        run: go test ./src/Infrastructures -run '^TestRealModelDryRun$' -v -count=1 -timeout 25m

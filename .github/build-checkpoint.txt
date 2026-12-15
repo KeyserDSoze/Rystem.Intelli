@@ -1,1 +1,1 @@
-v0.0.5 reliability hardening checkpoint (#12)
+v0.0.5 reliability regression tests checkpoint (#12)
