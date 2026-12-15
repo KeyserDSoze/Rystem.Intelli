@@ -1,1 +1,1 @@
-Publish v0.0.7 plan preflight and typed checks (#14 #15)
+Publish experimental v0.0.8 fixed recipes (#17)

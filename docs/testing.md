@@ -33,3 +33,5 @@ Opt-in detailed history and named sessions are tested for private permissions, b
 The first real OpenChamber planning check failed for both models (#15), although the fixed Node/OpenChamber fixture and restricted real model repair passed. v0.0.7 rejects known invalid plans before any shell step, tests preflight of all steps, loopback HTTP status without redirects and local-only service plan requirements. Complex model quality remains a separate acceptance gate. Sandbox runner failure is tracked in #16.
 
 Fixed recipe unit tests and CLI dry-run/denial smoke are standard release gates. Separate recipe-acceptance workflow exercises actual installation and rerun plus user service on disposable Ubuntu runner. Do not equate fixed recipe success with the unconstrained model planning benchmark. WSL/ARM64 runtime and bubblewrap acceptance remain separate.
+
+Fixed service acceptance additionally requires service-owned listener and HTTP 2xx, and modifies its own test unit to ensure a differing unit is rejected without overwrite or startup. Dry-run works even with nondefault XDG_CONFIG_HOME and writes no run metadata; actual service installation requires the default path.

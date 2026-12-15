@@ -53,13 +53,17 @@ func run()error{
   s,e:=readLine();return e==nil&&(strings.EqualFold(strings.TrimSpace(s),"y")||strings.EqualFold(strings.TrimSpace(s),"s"))
  }
  if len(os.Args)>1 && os.Args[1]=="recipe"{
-  flags:=flag.NewFlagSet("intelli recipe",flag.ContinueOnError);dry:=flags.Bool("dry-run",false,"show fixed plan only");guided:=flags.Bool("steps",false,"approve each fixed step")
+  flags:=flag.NewFlagSet("intelli recipe",flag.ContinueOnError);dry:=flags.Bool("dry-run",false,"show fixed plan only");guided:=flags.Bool("steps",false,"approve each fixed step");noHistory:=flags.Bool("no-history",false,"do not persist recipe run metadata")
   if e:=flags.Parse(os.Args[2:]);e!=nil{return e};if flags.NArg()!=1{return fmt.Errorf("usage: intelli recipe [--dry-run] [--steps] list|node|openchamber|openchamber-service")}
   name:=flags.Arg(0);if name=="list"{for _,n:=range business.RecipeNames(){fmt.Println(n)};return nil}
   p,e:=business.GetRecipe(name);if e!=nil{return e}
-  if name=="openchamber-service"{if x:=os.Getenv("XDG_CONFIG_HOME");x!=""&&x!=filepath.Join(os.Getenv("HOME"),".config"){return fmt.Errorf("recipe requires default XDG_CONFIG_HOME for user service")}}
+  if name=="openchamber-service"&&!*dry{if x:=os.Getenv("XDG_CONFIG_HOME");x!=""&&x!=filepath.Join(os.Getenv("HOME"),".config"){return fmt.Errorf("recipe requires default XDG_CONFIG_HOME for user service")}}
   runner:=business.RecipeRunner{Executor:infrastructures.Shell{},Preflight:infrastructures.CheckSyntax,Report:func(s string){fmt.Println(safe(s))},Approve:func(label,s string)bool{return ask("Approve "+label+"?")},DryRun:*dry,Guided:*guided}
-  if e=runner.Run(ctx,p);e!=nil{return e}
+  var state infrastructures.State;var record infrastructures.RunRecord
+  if !*dry&&!*noHistory{state,e=infrastructures.OpenState();if e!=nil{return e};record,e=state.NewRun("recipe-"+name);if e!=nil{return e};runner.Executor=&recordedExecutor{inner:runner.Executor,record:&record,state:state}}
+  e=runner.Run(ctx,p)
+  if !*dry&&!*noHistory{record.Status="completed";if e!=nil{record.Status="failed"};if saveErr:=state.SaveRun(record);saveErr!=nil{fmt.Fprintln(os.Stderr,"History write failed:",safe(saveErr.Error()))}}
+  if e!=nil{return e}
   if !*dry{fmt.Println("OK — fixed recipe verification passed");if name=="node"{fmt.Println("Use this Node.js in your shell: export PATH=\"$HOME/.local/share/intelli/apps/node-v24.24.0/bin:$PATH\"")}}
   return nil
  }
