@@ -68,7 +68,7 @@ func inventory(ctx context.Context)(string,[]packageEntry,bool){
 func parsePackage(manager,line string)(packageEntry,bool){
  var name,version string
  switch manager{
- case "dpkg-query":f:=strings.Split(line,"\t");if len(f)!=3||!strings.HasPrefix(f[0],"ii"){return packageEntry{},false};name,version=f[1],f[2]
+ case "dpkg-query":f:=strings.Split(line,"\t");if len(f)!=3||(len(f[0])<2||f[0][1]!='i'){return packageEntry{},false};name,version=f[1],f[2]
  case "rpm":f:=strings.Split(line,"\t");if len(f)!=2{return packageEntry{},false};name,version=f[0],f[1]
  case "pacman":f:=strings.Fields(line);if len(f)!=2{return packageEntry{},false};name,version=f[0],f[1]
  case "apk": // apk info -v returns name-version; version starts with a digit.
@@ -79,6 +79,7 @@ func parsePackage(manager,line string)(packageEntry,bool){
 }
 func selectedPackages(entries []packageEntry,goal string)[]string{
  terms:=map[string]bool{};for _,w:=range word.FindAllString(strings.ToLower(goal),-1){if len(w)>=3{terms[w]=true}}
+ if terms["node.js"]{terms["nodejs"]=true;terms["node"]=true};if terms["docker"]{terms["docker.io"]=true;terms["docker-ce"]=true};
  base:=map[string]int{};for i,s:=range baseline{base[s]=i+1}
  type ranked struct{s string;score int}
  matches:=[]ranked{};for _,p:=range entries{
@@ -103,6 +104,8 @@ func (Machine)Snapshot(ctx context.Context,goal string)string{
  lines=append(lines,"Root disk: "+disk)
  available:=[]string{};for _,name:=range commonTools{if _,e:=exec.LookPath(name);e==nil{available=append(available,name)}}
  lines=append(lines,"Common executables found on PATH: "+unknown(strings.Join(available,", ")))
+ // The init name is public operational metadata, not a process inventory.
+ lines=append(lines,"PID 1 init: "+unknown(clean(readSmall("/proc/1/comm"),48)))
  manager,entries,ok:=inventory(ctx);if ok{lines=append(lines,fmt.Sprintf("Installed package database: %s; %d installed records",manager,len(entries)),"Selected installed versions (not exhaustive): "+unknown(strings.Join(selectedPackages(entries,goal),", ")))}else{lines=append(lines,"Installed package database: unknown (not proof of absence)")}
  lines=append(lines,"Resource scope: /proc host view; container quotas may differ. Verify omitted packages and tools locally.")
  result:=strings.Join(lines,"\n");if len(result)>snapshotBudget{result=strings.ToValidUTF8(result[:snapshotBudget-16],"")+" [truncated]"};return result

@@ -12,7 +12,7 @@ import (
  "github.com/KeyserDSoze/Rystem.Intelli/src/Business"
  "github.com/KeyserDSoze/Rystem.Intelli/src/Infrastructures"
 )
-var version="0.0.1"
+var version="0.0.2"
 func main(){if e:=run();e!=nil{fmt.Fprintln(os.Stderr,"Intelli:",e);os.Exit(1)}}
 func run()error{
  if len(os.Args)==2 && (os.Args[1]=="--version"||os.Args[1]=="version"){fmt.Println(version);return nil}

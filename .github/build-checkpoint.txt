@@ -1,1 +1,1 @@
-v0.0.2 machine snapshot checkpoint (#8)
+v0.0.2 final machine inventory checkpoint (#8)

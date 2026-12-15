@@ -41,6 +41,9 @@ jobs:
           bash scripts/build.sh
           tar -xzf "dist/intelli-${VERSION_OVERRIDE}-linux-amd64.tar.gz" -C /tmp
           test "$(/tmp/intelli --version)" = "$VERSION_OVERRIDE"
+          /tmp/intelli doctor "install nodejs" | tee /tmp/intelli-doctor.txt
+          grep -q "RAM:" /tmp/intelli-doctor.txt
+          grep -q "Installed package database:" /tmp/intelli-doctor.txt
           (cd dist && sha256sum -c SHA256SUMS)
       - name: Publish GitHub release
         env:

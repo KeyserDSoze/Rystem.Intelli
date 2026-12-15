@@ -1,1 +1,1 @@
-Publish initial experimental prerelease v0.0.1 (#6)
+Publish experimental v0.0.2 machine context release (#8)
