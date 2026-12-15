@@ -18,3 +18,11 @@ if "$tmp/intelli" --offline --no-history "Install Node.js"; then exit 1; fi
 grep -q 'fixed recipe verification passed' "$tmp/disk"
 printf '/exit\n' | "$tmp/intelli" chat --no-history
 "$tmp/intelli" models | grep -q '^coder7:'
+
+printf 'Node.js local notes\n' > "$tmp/note"
+printf 'y\n' | "$tmp/intelli" knowledge add node "$tmp/note"
+"$tmp/intelli" knowledge search node | grep -q 'Node.js local notes'
+printf 'y\n' | "$tmp/intelli" knowledge remove node
+test -z "$("$tmp/intelli" knowledge list)"
+"$tmp/intelli" completion bash > "$tmp/complete"
+bash -n "$tmp/complete"

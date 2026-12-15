@@ -279,3 +279,7 @@ intelli completion bash > ~/.intelli-completion.bash
 ```
 
 Notes are private (100 notes, 4 KiB each), explicitly saved, searchable by token overlap and opt-in for inference via --knowledge. Completed detailed runs can be remembered only after preview/approval; notes may contain secrets, remain untrusted and never replay commands or authorize actions. Benchmark bypasses recipe routing and never executes model-generated commands; it scores actual script matching, not full task success. Larger model benchmark is experimental. Bash completion is static, source the generated file if desired.
+
+### Model-assisted selection and managed monitoring
+
+If exact routing does not match, the model can propose a catalog recipe, but the user must confirm that it covers the entire goal before reviewing the fixed procedure. No model selection after any shell execution; no fallback if declined or failed. `--no-recipes` disables both routes. Monitor runs in the foreground only: `intelli monitor --count 10 --interval 30s openchamber` or add `--repair` to offer at most one approved restart of the exact managed service. It refuses modified units/drop-ins and checks loopback listener ownership; it does not install missing applications or monitor arbitrary services. `intelli recipe openchamber-repair` is the same reviewed restart independently. Native ARM64 acceptance has its own workflow; actual WSL requires a Windows host, see `scripts/accept-wsl.sh`.

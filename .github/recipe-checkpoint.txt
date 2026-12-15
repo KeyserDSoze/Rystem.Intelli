@@ -1,1 +1,1 @@
-Verify service listener identity and foreign unit refusal (#17)
+Real natural-language recipe routing and stopped-service recovery (#18)

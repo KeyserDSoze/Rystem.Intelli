@@ -1,0 +1,39 @@
+name: Native ARM64 acceptance
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/arm64-checkpoint.txt']
+permissions:
+  contents: read
+jobs:
+  arm64:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Native architecture and unit tests
+        run: |
+          test "$(uname -m)" = aarch64
+          go vet ./...
+          go test ./...
+          bash scripts/smoke-operations.sh
+          bash scripts/smoke-recipes.sh
+          bash scripts/smoke-hybrid.sh
+      - name: Install pinned ARM64 runtime
+        run: |
+          bash scripts/setup-runtime.sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Actual cached-model inference
+        env:
+          INTELLI_REAL_MODEL: lite
+        run: go test ./src/Infrastructures -run '^(TestRealModelDryRun|TestCachedModelOffline)$' -v -count=1 -timeout 20m
+      - name: Actual ARM64 private Node installation
+        run: |
+          go build -o /tmp/intelli-arm ./src/Applications/Intelli.Cli
+          printf 'y\n' | /tmp/intelli-arm recipe node
+          "$HOME/.local/share/intelli/apps/node-v24.24.0/bin/node" --version

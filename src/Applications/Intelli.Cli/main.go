@@ -80,6 +80,16 @@ func run()error{
   name:=flags.Arg(0);if name=="list"{for _,n:=range business.RecipeNames(){fmt.Println(n)};return nil}
   return runRecipes([]string{name},"recipe "+name,*dry,*guided,*noHistory,false,false)
  }
+ if len(os.Args)>1&&os.Args[1]=="monitor"{
+  flags:=flag.NewFlagSet("intelli monitor",flag.ContinueOnError);interval:=flags.Duration("interval",30*time.Second,"time between checks");count:=flags.Int("count",10,"number of checks (1–100)");repair:=flags.Bool("repair",false,"offer one approved restart if unhealthy")
+  if e:=flags.Parse(os.Args[2:]);e!=nil{return e};if flags.NArg()!=1||flags.Arg(0)!="openchamber"{return fmt.Errorf("usage: intelli monitor [--interval 30s] [--count 10] [--repair] openchamber")}
+  checkPlan,e:=business.GetRecipe("openchamber-status");if e!=nil{return e}
+  if e=infrastructures.CheckSyntax(ctx,checkPlan.Verify.Script);e!=nil{return e}
+  check:=func(ctx context.Context)error{v:=(infrastructures.Shell{Timeout:2*time.Minute}).Run(ctx,checkPlan.Verify.Script);fmt.Println(safe(v.Output));if v.Exit!=0{return fmt.Errorf("service check exit %d",v.Exit)};return nil}
+  var fix func(context.Context)error
+  if *repair{fix=func(context.Context)error{return runRecipes([]string{"openchamber-repair"},"monitor approved restart",false,false,false,false,false)}}
+  return business.Monitor(ctx,*interval,*count,check,fix,func(s string){fmt.Println(safe(s))})
+ }
  if len(os.Args)>1&&os.Args[1]=="knowledge"{
   if len(os.Args)<3{return fmt.Errorf("usage: intelli knowledge list|search QUERY|add NAME FILE|remember RUN_ID NAME|remove NAME")}
   state,e:=infrastructures.OpenState();if e!=nil{return e}
@@ -189,6 +199,12 @@ func run()error{
   if m==nil{var err error;m,err=infrastructures.StartModelMode(ctx,name,*offline||*sandbox);if err!=nil{return err}}
   deterministic=false
   current:=a;current.Model=m;current.Conversation=conversation
+  recipeUsed:=false
+  if !*noRecipes&&!*sandbox&&!*knowledge&&*man==""&&*web==""{current.Recipe=func(_ context.Context,name string)error{
+   fmt.Println("AI suggested fixed recipe:",safe(name),"— verify that its fixed scope covers the entire request.")
+   if !*dry&&!ask("Does this recipe cover your complete request, including all constraints?"){return domains.ErrDeclined}
+   recipeUsed=true;return runRecipes([]string{name},goal,*dry,*steps,*noHistory,*details,*offline)
+  }}
   if *knowledge{state,err:=infrastructures.OpenState();if err!=nil{return err};current.Knowledge,err=state.KnowledgeContext(goal);if err!=nil{return err}}
   var state infrastructures.State;var record infrastructures.RunRecord;var detail *infrastructures.RunDetail
   if !*noHistory{
@@ -200,6 +216,7 @@ func run()error{
   err:=current.Run(ctx,goal,research)
   if !*noHistory{record.Status="completed";if err!=nil{record.Status="failed"};if *dry&&err==nil{record.Status="planned"};if saveErr:=state.SaveRun(record);saveErr!=nil{fmt.Fprintln(os.Stderr,"History write failed:",safe(saveErr.Error()))}}
   if err!=nil{return err}
+  if recipeUsed{return nil}
   if !*dry{if *sandbox{fmt.Println("Completed — isolated experiment, not host changes")}else if *steps{fmt.Println("OK — verification passed and user confirmed")}else if deterministic{fmt.Println("OK — host checks passed (coverage depends on selected checks)")}else{fmt.Println("Completed — generated verification passed; goal not independently verified")}}
   return nil
  }
