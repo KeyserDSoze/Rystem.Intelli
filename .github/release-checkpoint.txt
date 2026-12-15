@@ -1,1 +1,1 @@
-Publish experimental v0.0.2 machine context release (#8)
+Publish v0.0.2 after correcting legacy test fixtures (#8)
