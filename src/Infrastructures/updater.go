@@ -31,20 +31,28 @@ type Release struct {
  Version string
  assets map[string]bool
 }
-type Updater struct{client *http.Client; arch string}
+type Updater struct{client *http.Client; arch string; apiToken string}
 
 func NewUpdater()*Updater{
  allowed:=map[string]bool{"api.github.com":true,"github.com":true,"release-assets.githubusercontent.com":true,"objects.githubusercontent.com":true,"github-releases.githubusercontent.com":true}
- return &Updater{arch:runtime.GOARCH,client:&http.Client{Timeout:2*time.Minute,Transport:&http.Transport{},CheckRedirect:func(r *http.Request,via []*http.Request)error{
+ return &Updater{arch:runtime.GOARCH,apiToken:os.Getenv("INTELLI_GITHUB_TOKEN"),client:&http.Client{Timeout:2*time.Minute,Transport:&http.Transport{},CheckRedirect:func(r *http.Request,via []*http.Request)error{
   if len(via)>=5||r.URL.Scheme!="https"||!allowed[r.URL.Host]||r.URL.User!=nil{return fmt.Errorf("untrusted release redirect")}
+  r.Header.Del("Authorization")
   return nil
  }}}
 }
 func(u *Updater)get(ctx context.Context,url string,max int64)([]byte,error){
  req,e:=http.NewRequestWithContext(ctx,"GET",url,nil);if e!=nil{return nil,e}
  req.Header.Set("User-Agent","Rystem.Intelli updater")
+ if req.URL.Scheme=="https"&&req.URL.Host=="api.github.com"&&req.URL.Path=="/repos/KeyserDSoze/Rystem.Intelli/releases"{
+  req.Header.Set("Accept","application/vnd.github+json")
+  if u.apiToken!=""{req.Header.Set("Authorization","Bearer "+u.apiToken)}
+ }
  r,e:=u.client.Do(req);if e!=nil{return nil,e};defer r.Body.Close()
- if r.StatusCode!=http.StatusOK{return nil,fmt.Errorf("GitHub download HTTP %d",r.StatusCode)}
+ if r.StatusCode!=http.StatusOK{
+  if req.URL.Host=="api.github.com"&&(r.StatusCode==403||r.StatusCode==429){return nil,fmt.Errorf("GitHub release API HTTP %d (rate limit or access denied); retry later or optionally set INTELLI_GITHUB_TOKEN",r.StatusCode)}
+  return nil,fmt.Errorf("GitHub release download HTTP %d",r.StatusCode)
+ }
  if r.ContentLength>max{return nil,fmt.Errorf("release response too large")}
  data,e:=io.ReadAll(io.LimitReader(r.Body,max+1));if e!=nil{return nil,e}
  if int64(len(data))>max{return nil,fmt.Errorf("release response too large")};return data,nil

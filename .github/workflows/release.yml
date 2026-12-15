@@ -26,6 +26,8 @@ jobs:
       - run: go vet ./...
       - run: go test ./...
       - name: Exercise updater against published GitHub release
+        env:
+          INTELLI_GITHUB_TOKEN: ${{ github.token }}
         run: bash scripts/smoke-update.sh
       - name: Determine next patch
         id: version

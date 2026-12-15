@@ -29,3 +29,5 @@ Follow AGENTS.md, adr/ and docs/. Work directly on main, tracked by [issues](htt
 ## Updates
 
 From v0.0.3, `intelli update` upgrades the running user-owned executable from the highest numeric published GitHub release, including experimental prereleases. `intelli update --check` only checks availability. It does not load AI or alter models and settings. HTTPS downloads are restricted to official GitHub endpoints; the archive SHA-256 is checked against the release checksum and its executable architecture is validated before same-directory atomic replacement. Checksums are not independent signatures. No sudo or downgrade. For v0.0.1/v0.0.2, or a root-owned installation, use the appropriate installer instead. If a crashed update leaves an update-lock directory, remove it only after confirming no update is running. Internet access is necessary for update commands.
+
+The update command normally needs no GitHub account or token. If GitHub's anonymous API limit or access policy returns HTTP 403/429, retry later or set an optional read-only `INTELLI_GITHUB_TOKEN` for the release-list request. It is not sent to archive download endpoints or the model.

@@ -1,1 +1,1 @@
-Publish experimental v0.0.3 native self-update (#9)
+Retry v0.0.3 release with authenticated CI release listing (#9)

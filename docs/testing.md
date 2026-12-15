@@ -7,3 +7,5 @@ Machine inventory tests cover fixture parsing, CPU deltas, memory semantics, pac
 Updater tests cover numeric versions, published prereleases/drafts, incomplete releases, HTTP errors, checksum errors, invalid/missing or wrong-architecture executable entries, and atomic replacement preserving configuration. Network tests use a fake transport; actual GitHub download/installation on a user machine remains separate acceptance.
 
 The release workflow also runs scripts/smoke-update.sh on a disposable directory. It builds the current updater with an artificial old version 0.0.0, checks availability without modifying its hash, installs an actual published GitHub release, executes the new binary to confirm its version, and verifies that the local model selection is untouched. No model is downloaded or started. This requires at least one previous release and live GitHub access.
+
+The real update smoke uses the workflow's short-lived GitHub token for release listing to avoid shared-runner anonymous API limits. The token is not sent to asset downloads; unit tests verify this distinction.

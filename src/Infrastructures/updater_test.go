@@ -49,3 +49,13 @@ func TestInstallAtomicAndFailures(t *testing.T){
  })}
 }
 func TestChecksums(t *testing.T){line:=strings.Repeat("a",64)+"  asset\n";if _,e:=expectedHash([]byte(line),"asset");e!=nil{t.Fatal(e)};if _,e:=expectedHash([]byte(line+line),"asset");e==nil{t.Fatal("duplicate accepted")};if _,e:=expectedHash([]byte(line),"other");e==nil{t.Fatal("wrong asset accepted")}}
+
+func TestUpdateTokenOnlyForReleaseListing(t *testing.T){
+ u:=&Updater{apiToken:"test-token",client:&http.Client{Transport:updateTransport(func(r *http.Request)(*http.Response,error){
+  want:="";if r.URL.Host=="api.github.com"{want="Bearer test-token"}
+  if got:=r.Header.Get("Authorization");got!=want{t.Fatal("unexpected auth header")}
+  return response(200,[]byte("[]")),nil
+ })}}
+ if _,e:=u.get(context.Background(),releaseAPI,100);e!=nil{t.Fatal(e)}
+ if _,e:=u.get(context.Background(),releaseDownload+"v0.0.2/SHA256SUMS",100);e!=nil{t.Fatal(e)}
+}
