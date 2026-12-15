@@ -12,12 +12,30 @@ import (
  "github.com/KeyserDSoze/Rystem.Intelli/src/Business"
  "github.com/KeyserDSoze/Rystem.Intelli/src/Infrastructures"
 )
-var version="0.0.2"
+var version="0.0.3"
 func main(){if e:=run();e!=nil{fmt.Fprintln(os.Stderr,"Intelli:",e);os.Exit(1)}}
 func run()error{
  if len(os.Args)==2 && (os.Args[1]=="--version"||os.Args[1]=="version"){fmt.Println(version);return nil}
  if os.Geteuid()==0{return fmt.Errorf("run as a normal user, not root")}
  ctx,stop:=signal.NotifyContext(context.Background(),os.Interrupt);defer stop()
+ if len(os.Args)>1 && os.Args[1]=="update"{
+  f:=flag.NewFlagSet("intelli update",flag.ContinueOnError)
+  check:=f.Bool("check",false,"check for updates without installing")
+  if e:=f.Parse(os.Args[2:]);e!=nil{return e}
+  if f.NArg()!=0{return fmt.Errorf("usage: intelli update [--check]")}
+  u:=infrastructures.NewUpdater()
+  fmt.Println("Installed version: "+version)
+  release,e:=u.Latest(ctx);if e!=nil{return e}
+  fmt.Println("Latest published version: "+release.Version)
+  newer,e:=business.IsNewer(release.Version,version);if e!=nil{return e}
+  if !newer{fmt.Println("Intelli is up to date (no downgrade).");return nil}
+  if *check{fmt.Println("Update available. Run intelli update to install.");return nil}
+  target,e:=os.Executable();if e!=nil{return e}
+  fmt.Println("Downloading and verifying "+release.Version+"...")
+  if e=u.Install(ctx,release,target);e!=nil{return e}
+  fmt.Println("OK — Intelli updated to "+release.Version+". Run intelli --version to confirm.")
+  return nil
+ }
  if len(os.Args)>1 && os.Args[1]=="doctor"{fmt.Println(safe((infrastructures.Machine{}).Snapshot(ctx,strings.Join(os.Args[2:]," "))));return ctx.Err()}
  in:=bufio.NewReader(os.Stdin)
  ask:=func(q string)bool{fmt.Print(q+" [y/N]: ");s,e:=in.ReadString('\n');return e==nil && strings.EqualFold(strings.TrimSpace(s),"y")}
@@ -28,7 +46,7 @@ func run()error{
   m,e:=infrastructures.StartModel(ctx,name);if e!=nil{return e};defer m.Close();return infrastructures.SaveModel(name)
  }
  f:=flag.NewFlagSet("intelli",flag.ContinueOnError);dry:=f.Bool("dry-run",false,"propose only");web:=f.String("web","","explicit web search query (Brave API)");man:=f.String("man","","local manual name");attempts:=f.Int("attempts",3,"maximum attempts (1-5)")
- if e:=f.Parse(os.Args[1:]);e!=nil{return e};goal:=strings.TrimSpace(strings.Join(f.Args()," "));if goal==""{f.Usage();return fmt.Errorf("usage: intelli [flags] \"goal\" or intelli setup")}
+ if e:=f.Parse(os.Args[1:]);e!=nil{return e};goal:=strings.TrimSpace(strings.Join(f.Args()," "));if goal==""{f.Usage();return fmt.Errorf("usage: intelli [flags] \"goal\" or intelli setup/update/doctor")}
  if len(goal)>1600{return fmt.Errorf("goal exceeds 1600 bytes; split the request")}
  if *attempts<1||*attempts>5{return fmt.Errorf("attempts must be 1-5")}
  research:=""

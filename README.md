@@ -4,8 +4,10 @@ Experimental local-first Linux administration agent. Ubuntu first; other distrib
 
 ## Usage
 
-Install a CPU build of [llama.cpp](https://github.com/ggml-org/llama.cpp) exposing llama-server on PATH. Download the matching release archive and SHA256SUMS, verify the archive, extract it, run bash install.sh, and ensure ~/.local/bin is on PATH. Alternatively, review and run scripts/bootstrap.sh v0.0.1 to download and verify the experimental release archive. From source use go build -o intelli ./src/Applications/Intelli.Cli.
+Install a CPU build of [llama.cpp](https://github.com/ggml-org/llama.cpp) exposing llama-server on PATH. Download the matching release archive and SHA256SUMS, verify the archive, extract it, run bash install.sh, and ensure ~/.local/bin is on PATH. Alternatively, review and run scripts/bootstrap.sh v0.0.3 to download and verify the experimental release archive. From source use go build -o intelli ./src/Applications/Intelli.Cli.
 
+    intelli update --check
+    intelli update
     intelli doctor
     intelli doctor "Install Node.js"
     intelli setup
@@ -23,3 +25,7 @@ Every generated execution and verification script requires user review. The shel
 ## Development
 
 Follow AGENTS.md, adr/ and docs/. Work directly on main, tracked by [issues](https://github.com/KeyserDSoze/Rystem.Intelli/issues). Go 1.23+. Run go test ./... and go vet ./.... Use scripts/build.sh to produce Linux amd64/arm64 archives. See docs/testing.md for acceptance requirements.
+
+## Updates
+
+From v0.0.3, `intelli update` upgrades the running user-owned executable from the highest numeric published GitHub release, including experimental prereleases. `intelli update --check` only checks availability. It does not load AI or alter models and settings. HTTPS downloads are restricted to official GitHub endpoints; the archive SHA-256 is checked against the release checksum and its executable architecture is validated before same-directory atomic replacement. Checksums are not independent signatures. No sudo or downgrade. For v0.0.1/v0.0.2, or a root-owned installation, use the appropriate installer instead. If a crashed update leaves an update-lock directory, remove it only after confirming no update is running. Internet access is necessary for update commands.

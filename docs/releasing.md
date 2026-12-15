@@ -1,3 +1,5 @@
 # Releasing
 
 Use Actions > Build checkpoint for an explicit build, or update .github/build-checkpoint.txt on main. Use Actions > Publish versioned release on main, or explicitly update .github/release-checkpoint.txt, to test, compile and publish Linux amd64/arm64 archives and SHA256SUMS. The workflow derives the next patch from the highest v0.0.N tag, initially v0.0.1, and injects it into the executable. Ordinary main pushes do not publish. The VERSION file is the development baseline, not the release counter. Releases are marked experimental until real Ubuntu/model acceptance is recorded. An existing tag consumes its number; inspect failed releases before rerunning. The runtime and model are not bundled.
+
+Users of v0.0.3 or later can use intelli update. Earlier releases require one manual bootstrap upgrade. Release selection is numeric and includes published prereleases because GitHub's latest endpoint excludes them. Do not remove historical assets needed by clients; maintain archive and checksum names.
