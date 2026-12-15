@@ -1,1 +1,1 @@
-First distro container and bubblewrap acceptance (#14)
+Verify sandbox fail-closed and distro smoke (#14)

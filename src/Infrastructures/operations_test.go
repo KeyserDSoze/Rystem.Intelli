@@ -81,3 +81,14 @@ func TestSandboxFailClosedOnUnavailableNamespace(t *testing.T){
   t.Log("kernel declined namespace setup; no host fallback")
  }
 }
+
+func TestPrivateDetailedHistoryAndSession(t *testing.T){
+ s:=stateForTest(t);r,e:=s.NewRun("guided");if e!=nil{t.Fatal(e)}
+ d:=RunDetail{ID:r.ID,Goal:"local goal",Commands:[]CommandDetail{{Script:"echo test",Output:"test",Exit:0}}}
+ if e=s.SaveDetail(d);e!=nil{t.Fatal(e)}
+ got,e:=s.Detail(r.ID);if e!=nil||got.Goal!=d.Goal||len(got.Commands)!=1{t.Fatal(got,e)}
+ if st,e:=os.Stat(filepath.Join(s.root,"details",r.ID+".json"));e!=nil||st.Mode().Perm()!=0600{t.Fatal(st,e)}
+ if e=s.SaveSession("my-session","previous goal");e!=nil{t.Fatal(e)};if got,e:=s.Session("my-session");e!=nil||got!="previous goal"{t.Fatal(got,e)}
+ if e=s.SaveSession("../invalid","x");e==nil{t.Fatal("traversal accepted")}
+ if e=s.SaveSession("my-session","");e!=nil{t.Fatal(e)};if got,e:=s.Session("my-session");e!=nil||got!=""{t.Fatal(got,e)}
+}

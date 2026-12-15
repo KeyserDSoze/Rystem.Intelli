@@ -40,7 +40,7 @@ func OpenState()(State,error){
  base:=os.Getenv("XDG_STATE_HOME");if base==""{h,e:=os.UserHomeDir();if e!=nil{return State{},e};base=filepath.Join(h,".local","state")}
  if !filepath.IsAbs(base){return State{},fmt.Errorf("XDG_STATE_HOME must be absolute")}
  s:=State{root:filepath.Join(base,"intelli")}
- for _,p:=range []string{s.root,filepath.Join(s.root,"runs"),filepath.Join(s.root,"files"),filepath.Join(s.root,"revisions")}{if e:=privateDir(p);e!=nil{return State{},e}}
+ for _,p:=range []string{s.root,filepath.Join(s.root,"runs"),filepath.Join(s.root,"files"),filepath.Join(s.root,"revisions"),filepath.Join(s.root,"details"),filepath.Join(s.root,"sessions")}{if e:=privateDir(p);e!=nil{return State{},e}}
  return s,nil
 }
 func newID()(string,error){b:=make([]byte,8);if _,e:=rand.Read(b);e!=nil{return "",e};return fmt.Sprintf("%020d-%s",time.Now().UnixNano(),hex.EncodeToString(b)),nil}
@@ -61,7 +61,7 @@ func(s State) SaveRun(r RunRecord)error{
  switch r.Status{case "running","completed","failed","planned":default:return fmt.Errorf("invalid run status")}
  if e:=writeJSON(filepath.Join(s.root,"runs",r.ID+".json"),r);e!=nil{return e}
  // Bound journal size; do not prune incomplete runs that might still be active.
- rows,e:=s.Runs();if e!=nil{return e};if len(rows)>200{for _,old:=range rows[200:]{if old.Status!="running"{_ = os.Remove(filepath.Join(s.root,"runs",old.ID+".json"))}}};return nil
+ rows,e:=s.Runs();if e!=nil{return e};if len(rows)>200{for _,old:=range rows[200:]{if old.Status!="running"{_ = os.Remove(filepath.Join(s.root,"runs",old.ID+".json"));_ = os.Remove(filepath.Join(s.root,"details",old.ID+".json"))}}};return nil
 }
 func(s State) Runs()([]RunRecord,error){
  entries,e:=os.ReadDir(filepath.Join(s.root,"runs"));if e!=nil{return nil,e}
@@ -113,3 +113,32 @@ func(s State) Undo(id string)error{
  r.Undone=true;return writeJSON(filepath.Join(s.root,"revisions",id+".json"),r)
 }
 func(s State) ManagedPath(name string)(string,error){return s.filePath(name)}
+
+type CommandDetail struct {
+ Script string `json:"script"`
+ Exit int `json:"exit"`
+ Output string `json:"output"`
+}
+type RunDetail struct{
+ ID string `json:"id"`
+ Goal string `json:"goal"`
+ Commands []CommandDetail `json:"commands"`
+}
+func(s State) SaveDetail(d RunDetail)error{
+ if !idPattern.MatchString(d.ID)||len(d.Goal)>1600||len(d.Commands)>50{return fmt.Errorf("invalid run detail")}
+ for _,c:=range d.Commands{if len(c.Script)>6000||len(c.Output)>4000{return fmt.Errorf("detail exceeds size limit")}}
+ return writeJSON(filepath.Join(s.root,"details",d.ID+".json"),d)
+}
+func(s State) Detail(id string)(RunDetail,error){
+ if !idPattern.MatchString(id){return RunDetail{},fmt.Errorf("invalid run ID")}
+ b,e:=privateRead(filepath.Join(s.root,"details",id+".json"),4<<20);if e!=nil{return RunDetail{},e};var d RunDetail
+ if e=json.Unmarshal(b,&d);e!=nil||d.ID!=id{return RunDetail{},fmt.Errorf("invalid run detail")};return d,nil
+}
+func(s State) Session(name string)(string,error){
+ if !filePattern.MatchString(name){return "",fmt.Errorf("invalid session name")}
+ b,e:=privateRead(filepath.Join(s.root,"sessions",name),900);if os.IsNotExist(e){return "",nil};return string(b),e
+}
+func(s State) SaveSession(name,context string)error{
+ if !filePattern.MatchString(name)||len(context)>900{return fmt.Errorf("invalid session name or context")}
+ return atomicWrite(filepath.Join(s.root,"sessions",name),[]byte(context))
+}

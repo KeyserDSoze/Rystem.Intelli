@@ -1,1 +1,1 @@
-Publish v0.0.5 reliability and pinned runtime installer (#12 #13)
+Publish v0.0.6 local operations and integration acceptance suite (#14)

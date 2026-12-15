@@ -1,1 +1,1 @@
-v0.0.6 installer and integration test checkpoint (#14)
+v0.0.6 final private history and offline regression checkpoint (#14)

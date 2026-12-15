@@ -27,3 +27,5 @@ The model-acceptance workflow pins the CPU runtime archive b13335 and checks its
 ## Operations and recovery
 
 See ADR 0006. Private XDG state, bounded session context, managed-file revision backup, optional bubblewrap isolation and bounded diagnostic/research tools are separate infrastructure paths. No arbitrary rollback or network search in isolated mode. The sandbox is not a VM; runtime and inventory are outside it.
+
+Named sessions and detailed history are opt-in private local storage. Offline runtime mode uses the cached model and disallows external research; host shell scripts are not network-isolated unless sandbox is enabled.

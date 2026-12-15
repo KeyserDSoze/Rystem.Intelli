@@ -31,13 +31,16 @@ func SaveModel(name string)error{
 }
 func SelectedModel()(string,error){p,e:=configPath();if e!=nil{return "",e};b,e:=os.ReadFile(p);if os.IsNotExist(e){return "nl2sh",nil};if e!=nil{return "",e};name:=strings.TrimSpace(string(b));if _,ok:=Models[name];!ok{return "",fmt.Errorf("unknown configured model")};return name,nil}
 type LocalModel struct{ url,key string; client *http.Client; cmd *exec.Cmd; done chan error; closeOnce sync.Once }
-func StartModel(ctx context.Context,name string)(*LocalModel,error){
+func StartModel(ctx context.Context,name string)(*LocalModel,error){return StartModelMode(ctx,name,false)}
+func StartModelMode(ctx context.Context,name string,offline bool)(*LocalModel,error){
  id,ok:=Models[name];if !ok{return nil,fmt.Errorf("unknown model")}
  bin,e:=exec.LookPath("llama-server");if e!=nil{return nil,fmt.Errorf("install llama-server from llama.cpp and add it to PATH: %w",e)}
  l,e:=net.Listen("tcp","127.0.0.1:0");if e!=nil{return nil,e};port:=l.Addr().(*net.TCPAddr).Port;l.Close()
  var key [32]byte;if _,e=rand.Read(key[:]);e!=nil{return nil,e}
  token:=hex.EncodeToString(key[:]);url:=fmt.Sprintf("http://127.0.0.1:%d",port)
- cmd:=exec.CommandContext(ctx,bin,"-hf",id,"--host","127.0.0.1","--port",fmt.Sprint(port),"--api-key",token,"-ngl","0","-c","8192","--parallel","1")
+ args:=[]string{"-hf",id,"--host","127.0.0.1","--port",fmt.Sprint(port),"--api-key",token,"-ngl","0","-c","8192","--parallel","1"}
+ if offline{args=append(args,"--offline")}
+ cmd:=exec.CommandContext(ctx,bin,args...)
  cmd.Stderr=os.Stderr
  if e=cmd.Start();e!=nil{return nil,e}
  m:=&LocalModel{url:url,key:token,client:&http.Client{Timeout:3*time.Minute,Transport:&http.Transport{},CheckRedirect:func(*http.Request,[]*http.Request)error{return http.ErrUseLastResponse}},cmd:cmd,done:make(chan error,1)}
@@ -45,7 +48,7 @@ func StartModel(ctx context.Context,name string)(*LocalModel,error){
  startup,cancel:=context.WithTimeout(ctx,15*time.Minute);defer cancel()
  tick:=time.NewTicker(time.Second);defer tick.Stop()
  for {select{
- case err:=<-m.done:return nil,fmt.Errorf("llama-server exited during startup: %v",err)
+ case err:=<-m.done:if offline{return nil,fmt.Errorf("cached model startup failed; run intelli setup online first: %v",err)};return nil,fmt.Errorf("llama-server exited during startup: %v",err)
  case <-startup.Done():m.Close();return nil,fmt.Errorf("model startup: %w",startup.Err())
  case <-tick.C:
   probe,stop:=context.WithTimeout(startup,2*time.Second)

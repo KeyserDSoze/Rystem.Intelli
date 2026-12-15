@@ -55,3 +55,11 @@ func TestKeylessLive(t *testing.T){
  s,e:=KeylessSearch(ctx,"Node.js official documentation");if e!=nil{t.Fatal(e)}
  if !strings.Contains(s,"http"){t.Fatal(fmt.Sprintf("no links: %s",s))}
 }
+
+func TestCachedModelOffline(t *testing.T){
+ name:=os.Getenv("INTELLI_REAL_MODEL");if name==""{t.Skip("opt-in real cached model")}
+ ctx,cancel:=context.WithTimeout(context.Background(),15*time.Minute);defer cancel()
+ online,e:=StartModel(ctx,name);if e!=nil{t.Fatal(e)};online.Close()
+ offline,e:=StartModelMode(ctx,name,true);if e!=nil{t.Fatal(e)};defer offline.Close()
+ if p,e:=offline.Propose(ctx,"Return JSON with script df -h / and verify df -h /.");e!=nil||(p.Script==""&&len(p.Steps)==0){t.Fatal(p,e)}
+}

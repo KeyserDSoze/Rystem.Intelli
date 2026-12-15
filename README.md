@@ -22,6 +22,7 @@ Linux AMD64 (x86_64) or ARM64 (aarch64), a normal user account, Bash, Internet a
 Review and run the standalone installer, which chooses the highest numeric published release (including prereleases), verifies the checksum and installs the pinned CPU runtime. No clone is required. The optional --deps explicitly installs Ubuntu/Debian prerequisites via APT; --setup starts interactive model selection. Existing Intelli binaries are not overwritten.
 
 ```bash
+sudo apt update && sudo apt install -y curl ca-certificates
 curl -fsSLo get-intelli.sh https://raw.githubusercontent.com/KeyserDSoze/Rystem.Intelli/main/scripts/get-intelli.sh
 bash get-intelli.sh --deps --setup
 export PATH="$HOME/.local/bin:$PATH"
@@ -177,7 +178,11 @@ Automatic mode prints planned scripts, executes a small allowlist of read-only c
 
 ```bash
 intelli chat --steps
+intelli chat --steps --session my-session
 intelli history
+intelli --record-details --steps "Show disk space"
+intelli history RUN_ID
+intelli --offline --dry-run "Show disk space"
 intelli --no-history --dry-run "Show disk space"
 intelli inspect processes
 intelli inspect services
@@ -189,7 +194,7 @@ intelli undo REVISION_ID
 intelli --sandbox --steps "Try a shell command without host writes"
 ```
 
-Chat retains a small previous-goal/status context in memory only; each turn is a fresh goal and earlier context is not authorization. History stores private run metadata, not prompts, commands or output; use --no-history to disable it. File revisions contain the previous managed file content and should be treated as sensitive. Managed-file writes are limited to Intelli's private XDG state directory; undo checks that the file has not changed since the revision. It cannot undo arbitrary shell operations, installations or systemd changes. Install bubblewrap separately (Ubuntu: sudo apt install bubblewrap) for experimental sandbox mode; a failed isolation probe stops execution, not a fallback. The sandbox has no host home or network, cannot install host packages, and is not a full security guarantee. Local inference and machine inspection still run outside it.
+Chat retains a small previous-goal/status context in memory by default; --session NAME persists this bounded context locally, and /reset clears it. Each turn is a fresh goal and earlier context is not authorization. History stores private run metadata by default; --record-details opts in to local goal, executed commands and bounded output, which may contain secrets. Inspect with intelli history RUN_ID. Use --no-history to disable run logging. Named sessions and file backups are separate local storage. File revisions contain the previous managed file content and should be treated as sensitive. Managed-file writes are limited to Intelli's private XDG state directory; undo checks that the file has not changed since the revision. It cannot undo arbitrary shell operations, installations or systemd changes. Install bubblewrap separately (Ubuntu: sudo apt install bubblewrap) for experimental sandbox mode; a failed isolation probe stops execution, not a fallback. The sandbox has no host home or network, cannot install host packages, and is not a full security guarantee. Local inference and machine inspection still run outside it. --offline uses the cached model and disables the agent's external research tools; it does not prevent approved host Bash scripts from using the network. Sandbox also requires a cached model.
 
 ## Usage
 
