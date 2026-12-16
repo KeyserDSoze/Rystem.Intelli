@@ -45,3 +45,22 @@ Model-assisted catalog selection tests cover unknown/declined recipes, offline a
 ## v0.0.9 acceptance evidence
 
 All standard release gates green: build 49611950308, release 49611949984. Recipe acceptance 49611950112 passed both package and service jobs, including Italian natural-language request, repeat installation, HTTP/service ownership, intentional service stop and approved restart, and foreign unit refusal. ARM64 acceptance 49611950030 passed native test suite, llama.cpp b13335 install, actual Qwen lite and cached offline inference, and Node v24.24.0 installation. Native ARM64 OpenChamber service, actual WSL, and successful bubblewrap isolation are not certified. Benchmark 49611477280 evaluates exact diagnostic scripts and narrow complex-plan structural criteria, not full execution or goal satisfaction.
+
+## v0.0.10 candidate (#19)
+
+Standard build/release checks include smoke-procedures.sh: real non-root CLI
+catalog add/list/show/dry-run/run, reuse from verified recipe history, denial,
+whole-sequence offline preflight and invalid/system/managed restart refusal.
+Unit tests cover bounds, invalid names, private permissions, symlink rejection,
+incomplete/failed history and restart eligibility. Generic service acceptance
+(.github/service-checkpoint.txt) uses a disposable real Ubuntu user systemd
+service to inspect metadata/config, monitor active state, stop the fixture,
+deny restart, approve restart and independently verify active state; missing
+unit must not offer repair. Journal availability depends on host permissions.
+WSL, generic model planning, system-service mutation and sandbox success are
+not certified by this test.
+
+Final historical v0.0.9 model benchmark (49611477280): lite 6/8, NL2SH 4/8,
+coder3 7/8 (4m36s), coder7 6/8 (12m37s). All four jobs failed the full
+benchmark; the 3B and 7B both matched the two complex structural cases, not
+actual installation. These scores are not new v0.0.10 model measurements.

@@ -17,7 +17,7 @@ import (
  "github.com/KeyserDSoze/Rystem.Intelli/src/Domains"
  "github.com/KeyserDSoze/Rystem.Intelli/src/Infrastructures"
 )
-var version="0.0.9"
+var version="0.0.10"
 func main(){if e:=run();e!=nil{fmt.Fprintln(os.Stderr,"Intelli:",safe(e.Error()));os.Exit(1)}}
 func run()error{
  if len(os.Args)==2 && (os.Args[1]=="--version"||os.Args[1]=="version"){fmt.Println(version);return nil}
@@ -64,15 +64,19 @@ func run()error{
    plans=append(plans,p)
   }
   fmt.Println("Fixed plan:",strings.Join(names," -> "))
-  for _,p:=range plans{
+  for i,p:=range plans{
+   fmt.Printf("Subgoal %d/%d: %s\n",i+1,len(plans),p.Name)
    runner:=business.RecipeRunner{Executor:infrastructures.Shell{},Preflight:infrastructures.CheckSyntax,Report:func(s string){fmt.Println(safe(s))},Approve:func(label,s string)bool{return ask("Approve "+label+"?")},DryRun:dry,Guided:guided,UnattendedReadOnly:true}
    var state infrastructures.State;var record infrastructures.RunRecord;var detail *infrastructures.RunDetail;var e error
    if !dry&&!noHistory{state,e=infrastructures.OpenState();if e!=nil{return e};record,e=state.NewRun("recipe-"+p.Name);if e!=nil{return e};if details{detail=&infrastructures.RunDetail{ID:record.ID,Goal:goal};if e=state.SaveDetail(*detail);e!=nil{return e}};runner.Executor=&recordedExecutor{inner:runner.Executor,record:&record,state:state,detail:detail}}
    e=runner.Run(ctx,p)
    if !dry&&!noHistory{record.Status="completed";if e!=nil{record.Status="failed"};if saveErr:=state.SaveRun(record);saveErr!=nil{fmt.Fprintln(os.Stderr,"History write failed:",safe(saveErr.Error()))}}
-   if e!=nil{return e}
+   if e!=nil{return fmt.Errorf("subgoal %d/%d (%s): %w",i+1,len(plans),p.Name,e)}
    if !dry{fmt.Println("OK — fixed recipe verification passed");if p.Name=="node"{fmt.Println("Use this Node.js in your shell: export PATH=\"$HOME/.local/share/intelli/apps/node-v24.24.0/bin:$PATH\"")}}
   };return nil
+ }
+ if len(os.Args)>1 && os.Args[1]=="procedure"{
+  return procedureCommand(os.Args[2:],ask,runRecipes)
  }
  if len(os.Args)>1 && os.Args[1]=="recipe"{
   flags:=flag.NewFlagSet("intelli recipe",flag.ContinueOnError);dry:=flags.Bool("dry-run",false,"show fixed plan only");guided:=flags.Bool("steps",false,"approve each fixed step");noHistory:=flags.Bool("no-history",false,"do not persist recipe run metadata")
@@ -81,8 +85,9 @@ func run()error{
   return runRecipes([]string{name},"recipe "+name,*dry,*guided,*noHistory,false,false)
  }
  if len(os.Args)>1&&os.Args[1]=="monitor"{
-  flags:=flag.NewFlagSet("intelli monitor",flag.ContinueOnError);interval:=flags.Duration("interval",30*time.Second,"time between checks");count:=flags.Int("count",10,"number of checks (1–100)");repair:=flags.Bool("repair",false,"offer one approved restart if unhealthy")
-  if e:=flags.Parse(os.Args[2:]);e!=nil{return e};if flags.NArg()!=1||flags.Arg(0)!="openchamber"{return fmt.Errorf("usage: intelli monitor [--interval 30s] [--count 10] [--repair] openchamber")}
+  flags:=flag.NewFlagSet("intelli monitor",flag.ContinueOnError);interval:=flags.Duration("interval",30*time.Second,"time between checks");count:=flags.Int("count",10,"number of checks (1–100)");repair:=flags.Bool("repair",false,"offer one approved restart if unhealthy");user:=flags.Bool("user",false,"select user systemd manager")
+  if e:=flags.Parse(os.Args[2:]);e!=nil{return e};if flags.NArg()!=1{return fmt.Errorf("usage: intelli monitor [--user] [--interval 30s] [--count 10] [--repair] openchamber|UNIT.service")}
+  if flags.Arg(0)!="openchamber"{return genericMonitor(ctx,flags.Arg(0),*user,*repair,*interval,*count,ask)}
   checkPlan,e:=business.GetRecipe("openchamber-status");if e!=nil{return e}
   if e=infrastructures.CheckSyntax(ctx,checkPlan.Verify.Script);e!=nil{return e}
   check:=func(ctx context.Context)error{v:=(infrastructures.Shell{Timeout:2*time.Minute}).Run(ctx,checkPlan.Verify.Script);fmt.Println(safe(v.Output));if v.Exit!=0{return fmt.Errorf("service check exit %d",v.Exit)};return nil}
@@ -128,7 +133,8 @@ func run()error{
   for _,r:=range rows{fmt.Printf("%s %s %s %s commands=%d failed=%d\n",r.ID,r.Started.Format("2006-01-02 15:04:05Z"),r.Mode,r.Status,r.Commands,r.Failed)};return nil
  }
  if len(os.Args)>1 && os.Args[1]=="inspect"{
-  if len(os.Args)!=3{return fmt.Errorf("usage: intelli inspect services|processes|ports|containers|disks")};s,e:=infrastructures.Inspect(ctx,os.Args[2]);if e!=nil{return e};fmt.Println(safe(s));return nil
+  if len(os.Args)>2&&os.Args[2]=="service"{return inspectServiceCommand(ctx,os.Args[3:])}
+  if len(os.Args)!=3{return fmt.Errorf("usage: intelli inspect services|processes|ports|containers|disks|service [flags] UNIT.service")};s,e:=infrastructures.Inspect(ctx,os.Args[2]);if e!=nil{return e};fmt.Println(safe(s));return nil
  }
  if len(os.Args)>1 && os.Args[1]=="file"{
   if len(os.Args)!=5||os.Args[2]!="write"{return fmt.Errorf("usage: intelli file write NAME SOURCE")}

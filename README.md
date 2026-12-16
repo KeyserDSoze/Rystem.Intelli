@@ -291,3 +291,53 @@ If exact routing does not match, the model can propose a catalog recipe, but the
 - [Native ARM64](https://github.com/KeyserDSoze/Rystem.Intelli/actions/runs/49611950030): green, runtime and lite online/offline inference, private Node 24.24.0 installation. Not ARM64 OpenChamber service certification.
 - [Model benchmark](https://github.com/KeyserDSoze/Rystem.Intelli/actions/runs/49611477280): generic planning only; not a release gate. Scores are matching criteria, not full successful installation. See run results for all four profiles.
 - Actual WSL 2 and successful bubblewrap namespace isolation remain outstanding (#7, #16).
+
+## Local procedures and generic systemd operations (v0.0.10)
+
+Compose a private, named sequence of up to four distinct built-in recipes,
+without writing Bash or starting a model:
+
+```bash
+intelli recipe list
+intelli procedure add health disk memory
+intelli procedure list
+intelli procedure show health
+intelli procedure --dry-run run health
+intelli procedure run health
+intelli history
+intelli procedure remember disk-check RUN_ID
+intelli procedure run disk-check
+intelli procedure remove disk-check
+```
+
+All subgoals are resolved and preflighted before any execution, verified in
+order and stopped on first failure or denial. Use `--steps` for individual
+approval and `--offline` to refuse download-capable procedures; flags precede
+`run`. Mutating recipes always require review. The catalog contains only
+built-in IDs, up to 100 private entries; remove before replacing. Recall
+requires a completed fixed-recipe history record with successful verification,
+not arbitrary model output. Each reuse resolves the current recipe and
+rechecks the machine; it never reuses prior approval. A preview loads local
+state but does not execute recipes or record runs.
+
+```bash
+intelli inspect service ssh.service
+intelli inspect service --user --config --logs my-app.service
+intelli monitor --count 3 ssh.service
+intelli monitor --user --count 3 --repair my-app.service
+```
+
+The service name must be literal and end in `.service`. System services are
+read-only; generic recovery is restricted to an exact loaded inactive/failed
+user service, with one explicitly approved restart and fresh status checks.
+Configuration and journal output are bounded and may contain secrets; they
+are not added to model context or history. Monitoring is foreground/bounded
+and checks systemd active state only, not application readiness. No sudo,
+daemon installation or automatic retry; unit-defined commands and dependent
+services may run during restart. Concurrent unit modification is not prevented.
+Use `intelli monitor --repair openchamber` for the separately guarded managed
+OpenChamber service.
+
+Generic model benchmark remains independent: v0.0.9 coder3 7/8, coder7 6/8,
+lite 6/8, NL2SH 4/8; all four missed at least one case. Complex matches are
+structural dry-run checks, not verified installations. See #15 and #19.

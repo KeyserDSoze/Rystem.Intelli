@@ -1,1 +1,1 @@
-v0.0.9 complete hybrid, knowledge and monitor tests (#18)
+v0.0.10 candidate procedures and services #19

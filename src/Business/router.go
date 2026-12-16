@@ -16,8 +16,8 @@ func normalizeIntent(s string)string{
 }
 func routeOne(goal string)string{
  switch goal{
- case "show disk space","show me the available disk space","show available disk space","mostrami lo spazio disponibile sul disco","mostrami lo spazio sul disco","controlla lo spazio su disco":return "disk"
- case "show memory usage","show available memory","show ram usage","mostrami quanta ram sto utilizzando","mostrami la memoria ram disponibile","mostrami la ram":return "memory"
+ case "show available root disk space using df -h /","show disk space","show me the available disk space","show available disk space","mostrami lo spazio disponibile sul disco","mostrami lo spazio sul disco","controlla lo spazio su disco":return "disk"
+ case "mostrami la memoria ram disponibile usando free -h","show memory usage","show available memory","show ram usage","mostrami quanta ram sto utilizzando","mostrami la memoria ram disponibile","mostrami la ram":return "memory"
  case "show openchamber service status","mostrami lo stato del servizio openchamber":return "openchamber-status"
  case "restart managed openchamber service","riavvia il servizio openchamber gestito da intelli":return "openchamber-repair"
  }

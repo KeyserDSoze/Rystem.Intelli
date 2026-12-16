@@ -1,0 +1,50 @@
+name: Generic service acceptance
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/service-checkpoint.txt']
+permissions:
+  contents: read
+jobs:
+  user-service:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Prepare disposable user systemd session
+        run: |
+          sudo loginctl enable-linger "$(id -un)"
+          sudo systemctl start "user@$(id -u).service"
+      - name: Inspect, monitor, deny and recover actual user service
+        run: |
+          export XDG_RUNTIME_DIR="/run/user/$(id -u)"
+          tmp="$(mktemp -d)"
+          unit="$HOME/.config/systemd/user/intelli-test-acceptance.service"
+          mkdir -p "$(dirname "$unit")"
+          test ! -e "$unit"
+          trap 'systemctl --user stop intelli-test-acceptance.service || true; rm -f "$unit"; systemctl --user daemon-reload || true; rm -rf "$tmp"' EXIT
+          cat > "$unit" <<'UNIT'
+          [Unit]
+          Description=Intelli disposable acceptance service
+          [Service]
+          ExecStart=/usr/bin/sleep infinity
+          UNIT
+          systemctl --user daemon-reload
+          systemctl --user start intelli-test-acceptance.service
+          go build -o "$tmp/intelli" ./src/Applications/Intelli.Cli
+          "$tmp/intelli" inspect service --user --config intelli-test-acceptance.service > "$tmp/inspection"
+          grep -q 'ActiveState=active' "$tmp/inspection"
+          grep -q 'ExecStart=/usr/bin/sleep infinity' "$tmp/inspection"
+          "$tmp/intelli" monitor --user --count 1 intelli-test-acceptance.service
+          systemctl --user stop intelli-test-acceptance.service
+          if printf 'n\n' | "$tmp/intelli" monitor --user --repair --count 1 intelli-test-acceptance.service; then exit 1; fi
+          test "$(systemctl --user is-active intelli-test-acceptance.service || true)" = inactive
+          printf 'y\n' | "$tmp/intelli" monitor --user --repair --count 1 intelli-test-acceptance.service
+          systemctl --user is-active --quiet intelli-test-acceptance.service
+          if printf 'y\n' | "$tmp/intelli" monitor --user --repair --count 1 intelli-nonexistent.service > "$tmp/missing"; then exit 1; fi
+          ! grep -q 'Exact action:' "$tmp/missing"

@@ -29,6 +29,7 @@ jobs:
       - run: bash scripts/smoke-operations.sh
       - run: bash scripts/smoke-recipes.sh
       - run: bash scripts/smoke-hybrid.sh
+      - run: bash scripts/smoke-procedures.sh
       - name: Exercise updater against published GitHub release
         env:
           INTELLI_GITHUB_TOKEN: ${{ github.token }}
