@@ -1,1 +1,1 @@
-Real natural-language recipe routing and stopped-service recovery (#18)
+Repeat actual Node/OpenChamber acceptance on v0.0.10 candidate (#19)

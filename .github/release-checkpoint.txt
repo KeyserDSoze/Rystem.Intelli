@@ -1,1 +1,1 @@
-Publish v0.0.9 hybrid routing and knowledge (#18)
+Publish candidate v0.0.10 after green build and generic service acceptance (#19)

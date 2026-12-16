@@ -64,3 +64,5 @@ Final historical v0.0.9 model benchmark (49611477280): lite 6/8, NL2SH 4/8,
 coder3 7/8 (4m36s), coder7 6/8 (12m37s). All four jobs failed the full
 benchmark; the 3B and 7B both matched the two complex structural cases, not
 actual installation. These scores are not new v0.0.10 model measurements.
+
+Candidate `fba950b` passed [build checkpoint 49751567464](https://github.com/KeyserDSoze/Rystem.Intelli/actions/runs/49751567464) (shell syntax, go vet, go test, all CLI smokes, Linux AMD64/ARM64 compilation and doctor) and [generic service acceptance 49751567401](https://github.com/KeyserDSoze/Rystem.Intelli/actions/runs/49751567401) (actual user service config/metadata, active/inactive check, denial, approved restart and missing-unit refusal). Journal output was not exercised by that fixture. Release publication and repeated application acceptance are separate.
