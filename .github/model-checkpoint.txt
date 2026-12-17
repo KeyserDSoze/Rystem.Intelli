@@ -1,1 +1,1 @@
-v0.0.11 candidate: research schema order fix #20 #23
+v0.0.11 candidate: final prompt parity #20 #23

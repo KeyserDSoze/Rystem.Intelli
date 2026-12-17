@@ -1,1 +1,1 @@
-v0.0.11 candidate: repair and live research after schema order fix #20 #23
+v0.0.11 candidate: repair and live research final #20 #23

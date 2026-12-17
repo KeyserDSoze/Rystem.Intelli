@@ -1,1 +1,1 @@
-v0.0.11 candidate: four-profile benchmark after schema order fix #20 #23
+v0.0.11 candidate: four-profile benchmark with v0.0.10 default prompt #20 #23
