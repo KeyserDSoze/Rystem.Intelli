@@ -57,3 +57,25 @@ learning. Generic service inspection uses fixed systemd arguments and bounded
 output. Generic monitor checks active state; one reviewed user-unit restart
 is restricted to loaded exact inactive/failed units. OpenChamber retains its
 managed ownership and application-readiness checks.
+
+## Command alias, confirmations and research (#20)
+
+See ADR 0010. `rystem` is a symlink to the same executable; Infrastructure
+creates it only next to the resolved executable and never over an unrelated
+entry, and the CLI uses the invoked name in messages. The CLI owns
+confirmation semantics: on a terminal it discards pending input (TCFLSH and
+the buffered reader) before printing `[Y/n]`, so Enter accepts only after the
+question is visible; non-terminal input keeps `[y/N]` and explicit answers.
+Flags after the goal are rejected.
+
+Research flows Infrastructure -> Business -> prompt. Infrastructure fetches
+(official HTTPS hosts on every redirect hop, Markdown preferred, bounded body,
+text content types only), converts HTML with a linear tokenizer (quoted
+attributes, raw-text elements, dropped navigation/scripts/templates/hidden
+regions, main/article preference, fenced code lines) and captures manuals and
+diagnostics from the head. Business owns the host allowlist and selects
+goal-relevant blocks: rare goal terms weigh more, Italian request words map to
+English documentation vocabulary, fenced code stays whole, the source block is
+always first and omissions are marked. Each research result is at most 1500
+bytes and the prompt keeps the newest results within 3000 bytes. Agent model
+runtimes log errors only.

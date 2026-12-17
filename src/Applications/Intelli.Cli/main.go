@@ -2,6 +2,7 @@ package main
 
 import (
  "bufio"
+ "errors"
  "io"
  "path/filepath"
  "context"
@@ -17,42 +18,41 @@ import (
  "github.com/KeyserDSoze/Rystem.Intelli/src/Domains"
  "github.com/KeyserDSoze/Rystem.Intelli/src/Infrastructures"
 )
-var version="0.0.10"
-func main(){if e:=run();e!=nil{fmt.Fprintln(os.Stderr,"Intelli:",safe(e.Error()));os.Exit(1)}}
+var version="0.0.11"
+// prog is the invoked command name (intelli or its rystem alias) for messages.
+var prog="intelli"
+func main(){if e:=run();e!=nil{if errors.Is(e,flag.ErrHelp){return};fmt.Fprintln(os.Stderr,"Intelli:",safe(e.Error()));os.Exit(1)}}
 func run()error{
+ prog=programName(os.Args[0]);infrastructures.UserAgent="Rystem.Intelli/"+version
  if len(os.Args)==2 && (os.Args[1]=="--version"||os.Args[1]=="version"){fmt.Println(version);return nil}
  if os.Geteuid()==0{return fmt.Errorf("run as a normal user, not root")}
  ctx,stop:=signal.NotifyContext(context.Background(),os.Interrupt,syscall.SIGTERM);defer stop()
  if len(os.Args)>1 && os.Args[1]=="update"{
-  f:=flag.NewFlagSet("intelli update",flag.ContinueOnError)
+  f:=flag.NewFlagSet(prog+" update",flag.ContinueOnError)
   check:=f.Bool("check",false,"check for updates without installing")
   if e:=f.Parse(os.Args[2:]);e!=nil{return e}
-  if f.NArg()!=0{return fmt.Errorf("usage: intelli update [--check]")}
+  if f.NArg()!=0{return fmt.Errorf("usage: %s update [--check]",prog)}
   u:=infrastructures.NewUpdater()
   fmt.Println("Installed version: "+version)
   release,e:=u.Latest(ctx);if e!=nil{return e}
   fmt.Println("Latest published version: "+release.Version)
   newer,e:=business.IsNewer(release.Version,version);if e!=nil{return e}
-  if !newer{fmt.Println("Intelli is up to date (no downgrade).");return nil}
-  if *check{fmt.Println("Update available. Run intelli update to install.");return nil}
+  if *check{if newer{fmt.Println("Update available. Run "+prog+" update to install.")}else{fmt.Println("Intelli is up to date (no downgrade).")};return nil}
+  // Resolve the real executable before replacement; the rystem alias points to it.
   target,e:=os.Executable();if e!=nil{return e}
-  fmt.Println("Downloading and verifying "+release.Version+"...")
-  if e=u.Install(ctx,release,target);e!=nil{return e}
-  fmt.Println("OK — Intelli updated to "+release.Version+". Run intelli --version to confirm.")
+  if newer{
+   fmt.Println("Downloading and verifying "+release.Version+"...")
+   if e=u.Install(ctx,release,target);e!=nil{return e}
+   fmt.Println("OK — Intelli updated to "+release.Version+". Run "+prog+" --version to confirm.")
+  }else{fmt.Println("Intelli is up to date (no downgrade).")}
+  if p,e:=infrastructures.EnsureAlias(target);e!=nil{fmt.Println("Command alias not created: "+safe(e.Error()))}else if p!=""{fmt.Println("Created command alias "+safe(p)+" (same program as intelli).")}
   return nil
  }
  if len(os.Args)>1 && os.Args[1]=="doctor"{fmt.Println(safe((infrastructures.Machine{}).Snapshot(ctx,strings.Join(os.Args[2:]," "))));return ctx.Err()}
  in:=bufio.NewReader(os.Stdin)
- readLine:=func()(string,error){
-  if e:=ctx.Err();e!=nil{return "",e}
-  type lineResult struct{s string;e error};ch:=make(chan lineResult,1)
-  go func(){s,e:=in.ReadString('\n');ch<-lineResult{s,e}}()
-  select{case <-ctx.Done():return "",ctx.Err();case r:=<-ch:return r.s,r.e}
- }
- ask:=func(q string)bool{
-  if ctx.Err()!=nil{return false};fmt.Print(q+" [y/N]: ")
-  s,e:=readLine();return e==nil&&(strings.EqualFold(strings.TrimSpace(s),"y")||strings.EqualFold(strings.TrimSpace(s),"s"))
- }
+ prompts:=&prompter{ctx:ctx,in:in,out:os.Stdout,terminal:infrastructures.IsTerminal(os.Stdin),discard:func(){infrastructures.DiscardTerminalInput(os.Stdin);if n:=in.Buffered();n>0{_,_=in.Discard(n)}}}
+ readLine:=prompts.readLine
+ ask:=prompts.confirm
  runRecipes:=func(names []string,goal string,dry,guided,noHistory,details,offline bool)error{
   // Resolve and validate every catalog name before any execution.
   plans:=[]business.Recipe{}
@@ -79,14 +79,14 @@ func run()error{
   return procedureCommand(os.Args[2:],ask,runRecipes)
  }
  if len(os.Args)>1 && os.Args[1]=="recipe"{
-  flags:=flag.NewFlagSet("intelli recipe",flag.ContinueOnError);dry:=flags.Bool("dry-run",false,"show fixed plan only");guided:=flags.Bool("steps",false,"approve each fixed step");noHistory:=flags.Bool("no-history",false,"do not persist recipe run metadata")
-  if e:=flags.Parse(os.Args[2:]);e!=nil{return e};if flags.NArg()!=1{return fmt.Errorf("usage: intelli recipe [--dry-run] [--steps] list|NAME")}
+  flags:=flag.NewFlagSet(prog+" recipe",flag.ContinueOnError);dry:=flags.Bool("dry-run",false,"show fixed plan only");guided:=flags.Bool("steps",false,"approve each fixed step");noHistory:=flags.Bool("no-history",false,"do not persist recipe run metadata")
+  if e:=flags.Parse(os.Args[2:]);e!=nil{return e};if flags.NArg()!=1{return fmt.Errorf("usage: %s recipe [--dry-run] [--steps] list|NAME",prog)}
   name:=flags.Arg(0);if name=="list"{for _,n:=range business.RecipeNames(){fmt.Println(n)};return nil}
   return runRecipes([]string{name},"recipe "+name,*dry,*guided,*noHistory,false,false)
  }
  if len(os.Args)>1&&os.Args[1]=="monitor"{
-  flags:=flag.NewFlagSet("intelli monitor",flag.ContinueOnError);interval:=flags.Duration("interval",30*time.Second,"time between checks");count:=flags.Int("count",10,"number of checks (1–100)");repair:=flags.Bool("repair",false,"offer one approved restart if unhealthy");user:=flags.Bool("user",false,"select user systemd manager")
-  if e:=flags.Parse(os.Args[2:]);e!=nil{return e};if flags.NArg()!=1{return fmt.Errorf("usage: intelli monitor [--user] [--interval 30s] [--count 10] [--repair] openchamber|UNIT.service")}
+  flags:=flag.NewFlagSet(prog+" monitor",flag.ContinueOnError);interval:=flags.Duration("interval",30*time.Second,"time between checks");count:=flags.Int("count",10,"number of checks (1–100)");repair:=flags.Bool("repair",false,"offer one approved restart if unhealthy");user:=flags.Bool("user",false,"select user systemd manager")
+  if e:=flags.Parse(os.Args[2:]);e!=nil{return e};if flags.NArg()!=1{return fmt.Errorf("usage: %s monitor [--user] [--interval 30s] [--count 10] [--repair] openchamber|UNIT.service",prog)}
   if flags.Arg(0)!="openchamber"{return genericMonitor(ctx,flags.Arg(0),*user,*repair,*interval,*count,ask)}
   checkPlan,e:=business.GetRecipe("openchamber-status");if e!=nil{return e}
   if e=infrastructures.CheckSyntax(ctx,checkPlan.Verify.Script);e!=nil{return e}
@@ -96,48 +96,49 @@ func run()error{
   return business.Monitor(ctx,*interval,*count,check,fix,func(s string){fmt.Println(safe(s))})
  }
  if len(os.Args)>1&&os.Args[1]=="knowledge"{
-  if len(os.Args)<3{return fmt.Errorf("usage: intelli knowledge list|search QUERY|add NAME FILE|remember RUN_ID NAME|remove NAME")}
+  if len(os.Args)<3{return fmt.Errorf("usage: %s knowledge list|search QUERY|add NAME FILE|remember RUN_ID NAME|remove NAME",prog)}
   state,e:=infrastructures.OpenState();if e!=nil{return e}
   switch os.Args[2]{
   case "list":
-   if len(os.Args)!=3{return fmt.Errorf("usage: intelli knowledge list")};notes,e:=state.Notes();if e!=nil{return e};for _,n:=range notes{fmt.Println(safe(n.Name))};return nil
+   if len(os.Args)!=3{return fmt.Errorf("usage: %s knowledge list",prog)};notes,e:=state.Notes();if e!=nil{return e};for _,n:=range notes{fmt.Println(safe(n.Name))};return nil
   case "search":
-   if len(os.Args)<4{return fmt.Errorf("usage: intelli knowledge search QUERY")};notes,e:=state.SearchNotes(strings.Join(os.Args[3:]," "));if e!=nil{return e};for _,n:=range notes{fmt.Println(safe(n.Name+":\n"+n.Text))};return nil
+   if len(os.Args)<4{return fmt.Errorf("usage: %s knowledge search QUERY",prog)};notes,e:=state.SearchNotes(strings.Join(os.Args[3:]," "));if e!=nil{return e};for _,n:=range notes{fmt.Println(safe(n.Name+":\n"+n.Text))};return nil
   case "add":
-   if len(os.Args)!=5{return fmt.Errorf("usage: intelli knowledge add NAME FILE")};file,e:=os.OpenFile(os.Args[4],os.O_RDONLY|syscall.O_NONBLOCK,0);if e!=nil{return e};defer file.Close();st,e:=file.Stat();if e!=nil||!st.Mode().IsRegular(){return fmt.Errorf("note source must be a regular file")};b,e:=io.ReadAll(io.LimitReader(file,4097));if e!=nil{return e}
+   if len(os.Args)!=5{return fmt.Errorf("usage: %s knowledge add NAME FILE",prog)};file,e:=os.OpenFile(os.Args[4],os.O_RDONLY|syscall.O_NONBLOCK,0);if e!=nil{return e};defer file.Close();st,e:=file.Stat();if e!=nil||!st.Mode().IsRegular(){return fmt.Errorf("note source must be a regular file")};b,e:=io.ReadAll(io.LimitReader(file,4097));if e!=nil{return e}
    if len(b)>4096{return fmt.Errorf("note exceeds 4096 bytes")};if !ask("Save local note (may contain sensitive content) "+safe(os.Args[3])+"?"){return domains.ErrDeclined};return state.SaveNote(os.Args[3],string(b))
   case "remember":
-   if len(os.Args)!=5{return fmt.Errorf("usage: intelli knowledge remember RUN_ID NAME")};note,e:=state.RememberedRun(os.Args[3]);if e!=nil{return e}
+   if len(os.Args)!=5{return fmt.Errorf("usage: %s knowledge remember RUN_ID NAME",prog)};note,e:=state.RememberedRun(os.Args[3]);if e!=nil{return e}
    fmt.Println(safe(note));if !ask("Remember this local run as untrusted context, not executable replay?"){return domains.ErrDeclined};return state.SaveNote(os.Args[4],note)
   case "remove":
-   if len(os.Args)!=4{return fmt.Errorf("usage: intelli knowledge remove NAME")};if !ask("Remove note "+safe(os.Args[3])+"?"){return domains.ErrDeclined};return state.RemoveNote(os.Args[3])
+   if len(os.Args)!=4{return fmt.Errorf("usage: %s knowledge remove NAME",prog)};if !ask("Remove note "+safe(os.Args[3])+"?"){return domains.ErrDeclined};return state.RemoveNote(os.Args[3])
   default:return fmt.Errorf("unknown knowledge action")
   }
  }
  if len(os.Args)>1&&os.Args[1]=="completion"{
-  if len(os.Args)!=3||os.Args[2]!="bash"{return fmt.Errorf("usage: intelli completion bash")}
+  if len(os.Args)!=3||os.Args[2]!="bash"{return fmt.Errorf("usage: %s completion bash",prog)}
   fmt.Print(bashCompletion);return nil
  }
  if len(os.Args)>1&&os.Args[1]=="benchmark"{
-  flags:=flag.NewFlagSet("intelli benchmark",flag.ContinueOnError);model:=flags.String("model","","model profile");repeat:=flags.Int("repeat",1,"repeat each scenario 1–5 times");offline:=flags.Bool("offline",false,"use cached model");complex:=flags.Bool("complex",false,"include complex OpenChamber planning")
+  flags:=flag.NewFlagSet(prog+" benchmark",flag.ContinueOnError);model:=flags.String("model","","model profile");repeat:=flags.Int("repeat",1,"repeat each scenario 1–5 times");offline:=flags.Bool("offline",false,"use cached model");complex:=flags.Bool("complex",false,"include complex OpenChamber planning")
   if e:=flags.Parse(os.Args[2:]);e!=nil{return e};if flags.NArg()!=0||*repeat<1||*repeat>5{return fmt.Errorf("invalid benchmark arguments")}
   name:=*model;if name==""{var e error;name,e=infrastructures.SelectedModel();if e!=nil{return e}}
   if !*offline&&!ask("Start local model "+safe(name)+" (may download weights)?"){return domains.ErrDeclined}
+  fmt.Fprintln(os.Stderr,"Starting local model "+safe(name)+"...")
   modelRuntime,e:=infrastructures.StartModelMode(ctx,name,*offline);if e!=nil{return e};defer modelRuntime.Close()
   started:=time.Now();score,e:=business.Benchmark(ctx,modelRuntime,infrastructures.Machine{},infrastructures.CheckSyntax,*repeat,*complex,func(s string){fmt.Println(safe(s))})
   fmt.Printf("Model %s: %d/%d passed in %s (no generated commands executed)\n",name,score.Passed,score.Total,time.Since(started).Round(time.Millisecond));return e
  }
  if len(os.Args)>1 && os.Args[1]=="history"{
-  if len(os.Args)>3{return fmt.Errorf("usage: intelli history [RUN_ID]")}
+  if len(os.Args)>3{return fmt.Errorf("usage: %s history [RUN_ID]",prog)}
   state,e:=infrastructures.OpenState();if e!=nil{return e};if len(os.Args)==3{d,e:=state.Detail(os.Args[2]);if e!=nil{return e};fmt.Println("Goal:",safe(d.Goal));for _,c:=range d.Commands{fmt.Printf("%s\nExit %d\n%s\n",safe(c.Script),c.Exit,safe(c.Output))};return nil};rows,e:=state.Runs();if e!=nil{return e};if len(rows)>50{rows=rows[:50]}
   for _,r:=range rows{fmt.Printf("%s %s %s %s commands=%d failed=%d\n",r.ID,r.Started.Format("2006-01-02 15:04:05Z"),r.Mode,r.Status,r.Commands,r.Failed)};return nil
  }
  if len(os.Args)>1 && os.Args[1]=="inspect"{
   if len(os.Args)>2&&os.Args[2]=="service"{return inspectServiceCommand(ctx,os.Args[3:])}
-  if len(os.Args)!=3{return fmt.Errorf("usage: intelli inspect services|processes|ports|containers|disks|service [flags] UNIT.service")};s,e:=infrastructures.Inspect(ctx,os.Args[2]);if e!=nil{return e};fmt.Println(safe(s));return nil
+  if len(os.Args)!=3{return fmt.Errorf("usage: %s inspect services|processes|ports|containers|disks|service [flags] UNIT.service",prog)};s,e:=infrastructures.Inspect(ctx,os.Args[2]);if e!=nil{return e};fmt.Println(safe(s));return nil
  }
  if len(os.Args)>1 && os.Args[1]=="file"{
-  if len(os.Args)!=5||os.Args[2]!="write"{return fmt.Errorf("usage: intelli file write NAME SOURCE")}
+  if len(os.Args)!=5||os.Args[2]!="write"{return fmt.Errorf("usage: %s file write NAME SOURCE",prog)}
   state,e:=infrastructures.OpenState();if e!=nil{return e};target,e:=state.ManagedPath(os.Args[3]);if e!=nil{return e}
   source,e:=os.OpenFile(os.Args[4],os.O_RDONLY|syscall.O_NONBLOCK,0);if e!=nil{return e};defer source.Close();st,e:=source.Stat();if e!=nil||!st.Mode().IsRegular(){return fmt.Errorf("source must be a regular file")}
   data,e:=io.ReadAll(io.LimitReader(source,256*1024+1));if e!=nil{return e};if len(data)>256*1024{return fmt.Errorf("source exceeds 256 KiB")}
@@ -145,17 +146,17 @@ func run()error{
   r,e:=state.WriteManaged(os.Args[3],data);if e!=nil{return e};fmt.Println("Managed file:",safe(target),"Revision:",r.ID);return nil
  }
  if len(os.Args)>1 && os.Args[1]=="undo"{
-  if len(os.Args)!=3{return fmt.Errorf("usage: intelli undo REVISION_ID")};state,e:=infrastructures.OpenState();if e!=nil{return e};r,e:=state.Revision(os.Args[2]);if e!=nil{return e}
+  if len(os.Args)!=3{return fmt.Errorf("usage: %s undo REVISION_ID",prog)};state,e:=infrastructures.OpenState();if e!=nil{return e};r,e:=state.Revision(os.Args[2]);if e!=nil{return e}
   if !ask("Restore previous managed file "+safe(r.Name)+"?"){return domains.ErrDeclined};return state.Undo(r.ID)
  }
  if len(os.Args)>1 && os.Args[1]=="models"{
-  if len(os.Args)!=2{return fmt.Errorf("usage: intelli models")}
+  if len(os.Args)!=2{return fmt.Errorf("usage: %s models",prog)}
   selected,e:=infrastructures.SelectedModel();if e!=nil{return e}
   for _,name:=range []string{"nl2sh","lite","coder3","coder7"}{marker:="";if name==selected{marker=" (selected)"};fmt.Println(name+marker+": "+infrastructures.Models[name])};return nil
  }
  if len(os.Args)>1 && os.Args[1]=="setup"{
   name:="nl2sh"
-  if len(os.Args)>3{return fmt.Errorf("usage: intelli setup [nl2sh|lite|coder3|coder7]")}
+  if len(os.Args)>3{return fmt.Errorf("usage: %s setup [nl2sh|lite|coder3|coder7]",prog)}
   if len(os.Args)==3{name=os.Args[2]}else{fmt.Print("1. NL2SH 1.5B (default)\n2. Qwen2.5-Coder 0.5B\n3. Qwen2.5-Coder 3B (experimental)\n4. Qwen2.5-Coder 7B (experimental; more RAM)\nChoose [1/2/3/4]: ");s,e:=readLine();if e!=nil{return e};switch strings.TrimSpace(s){case "","1":case "2":name="lite";case "3":name="coder3";case "4":name="coder7";default:return fmt.Errorf("invalid selection")}}
   if _,ok:=infrastructures.Models[name];!ok{return fmt.Errorf("unknown model")}
   if !ask("Download/cache model "+infrastructures.Models[name]+" and start local runtime?"){return fmt.Errorf("setup declined")}
@@ -163,8 +164,12 @@ func run()error{
  }
  chat:=len(os.Args)>1&&os.Args[1]=="chat"
  args:=os.Args[1:];if chat{args=args[1:]}
- f:=flag.NewFlagSet("intelli",flag.ContinueOnError);sandbox:=f.Bool("sandbox",false,"isolated shell experiment (bubblewrap, no host writes/network)");noHistory:=f.Bool("no-history",false,"do not persist run metadata");details:=f.Bool("record-details",false,"store sensitive command details locally");session:=f.String("session","","persist named chat context locally");offline:=f.Bool("offline",false,"use cached model and disable external research");dry:=f.Bool("dry-run",false,"propose only");steps:=f.Bool("steps",false,"explain and approve each step and repair");web:=f.String("web","","explicit web search query (Brave or keyless)");man:=f.String("man","","local manual name");attempts:=f.Int("attempts",3,"maximum attempts (1-5)");noRecipes:=f.Bool("no-recipes",false,"force generic model planning");modelChoice:=f.String("model","","override local model for this invocation");knowledge:=f.Bool("knowledge",false,"include matched private local notes in model context")
- if e:=f.Parse(args);e!=nil{return e};goal:=strings.TrimSpace(strings.Join(f.Args()," "));if chat&&goal!=""{return fmt.Errorf("usage: intelli chat [flags]")};if !chat&&goal==""{f.Usage();return fmt.Errorf("usage: intelli [flags] \"goal\" or intelli setup/update/doctor/chat/history/inspect/file/undo")}
+ f:=flag.NewFlagSet(prog,flag.ContinueOnError);sandbox:=f.Bool("sandbox",false,"isolated shell experiment (bubblewrap, no host writes/network)");noHistory:=f.Bool("no-history",false,"do not persist run metadata");details:=f.Bool("record-details",false,"store sensitive command details locally");session:=f.String("session","","persist named chat context locally");offline:=f.Bool("offline",false,"use cached model and disable external research");dry:=f.Bool("dry-run",false,"propose only");steps:=f.Bool("steps",false,"explain and approve each step and repair");web:=f.String("web","","explicit web search query (Brave or keyless)");man:=f.String("man","","local manual name");attempts:=f.Int("attempts",3,"maximum attempts (1-5)");noRecipes:=f.Bool("no-recipes",false,"force generic model planning");modelChoice:=f.String("model","","override local model for this invocation");knowledge:=f.Bool("knowledge",false,"include matched private local notes in model context")
+ f.Usage=func(){printHelp(os.Stderr,prog,f)}
+ if !chat&&len(args)==1&&(args[0]=="help"||args[0]=="--help"||args[0]=="-h"){printHelp(os.Stdout,prog,f);return nil}
+ if e:=f.Parse(args);e!=nil{return e}
+ if a:=trailingFlag(f,f.Args());a!=""{return fmt.Errorf("flag %s must be placed before the goal, for example: %s %s \"goal\"",a,prog,a)}
+ goal:=strings.TrimSpace(strings.Join(f.Args()," "));if chat&&goal!=""{return fmt.Errorf("usage: %s chat [flags]",prog)};if !chat&&goal==""{f.Usage();return fmt.Errorf("missing goal; run %s --help",prog)}
  if len(goal)>1600{return fmt.Errorf("goal exceeds 1600 bytes; split the request")}
  if *attempts<1||*attempts>5{return fmt.Errorf("attempts must be 1-5")}
  if *noHistory&&*details{return fmt.Errorf("--no-history conflicts with --record-details")}
@@ -172,9 +177,9 @@ func run()error{
  if (*sandbox||*offline)&&*web!=""{return fmt.Errorf("sandbox/offline mode disallows external research")}
  if *sandbox&&!*dry{if e:=(infrastructures.Sandbox{}).Probe(ctx);e!=nil{return e}}
  research:=""
- if *man!=""{s,e:=infrastructures.Manual(ctx,*man);if e!=nil{return e};research+=s}
- if *web!=""{if !ask( "Send this search query to "+infrastructures.SearchProvider()+": "+safe(*web)){return fmt.Errorf("search declined")};s,e:=infrastructures.Search(ctx,*web);if e!=nil{return e};fmt.Println(safe(s));research+="\n"+s}
- if len(research)>1600{research=strings.ToValidUTF8(research[:1600],"")}
+ // Explicit research is reduced to goal-relevant excerpts that keep their source line.
+ if *man!=""{s,e:=infrastructures.Manual(ctx,*man);if e!=nil{return e};research+=business.Excerpt(s,goal,business.ResearchEntryBudget)}
+ if *web!=""{if !ask( "Send this search query to "+infrastructures.SearchProvider()+": "+safe(*web)){return fmt.Errorf("search declined")};s,e:=infrastructures.Search(ctx,*web);if e!=nil{return e};fmt.Println(safe(s));research+="\n\n"+business.Excerpt(s,goal,business.ResearchEntryBudget)}
  if *details{fmt.Fprintln(os.Stderr,"Detailed history is local but may include sensitive command content and output.")}
  if *sandbox{fmt.Fprintln(os.Stderr,"Isolated shell experiment: no host changes; machine context and AI remain outside isolation.")}else if !*steps&&!*dry{fmt.Fprintln(os.Stderr,"Automatic mode: known read-only commands run unattended; other scripts require review. Use --steps to review everything. Not sandboxed.")}
  name,e:=infrastructures.SelectedModel();if e!=nil{return e};if *modelChoice!=""{name=*modelChoice};if _,ok:=infrastructures.Models[name];!ok{return fmt.Errorf("unknown model; run intelli models")}
@@ -193,8 +198,9 @@ func run()error{
    if !ask("Send this search query to "+infrastructures.SearchProvider()+": "+query){return "",domains.ErrDeclined}
    return infrastructures.Search(ctx,query)
   case "docs":
-   if !ask("Fetch this official documentation URL: "+query){return "",domains.ErrDeclined}
-   return infrastructures.Documentation(ctx,query)
+   u,e:=infrastructures.DocumentationURL(query);if e!=nil{return "",e}
+   if !ask("Fetch this official documentation URL (redirects stay on official hosts): "+u){return "",domains.ErrDeclined}
+   return infrastructures.Documentation(ctx,u)
   default:return "",fmt.Errorf("unknown research tool")
   }
  },Report:func(s string){fmt.Println(safe(s))},Approve:func(label,s string)bool{if safe(s)!=s {fmt.Println("Script contains unsafe control characters; refusing.");return false};return ask("Approve "+label+"?")},ConfirmGoal:ask}
@@ -202,7 +208,11 @@ func run()error{
   if !*noRecipes&&!*sandbox&&!*knowledge&&*man==""&&*web==""{
    if names:=business.RouteIntent(goal);len(names)>0{return runRecipes(names,goal,*dry,*steps,*noHistory,*details,*offline)}
   }
-  if m==nil{var err error;m,err=infrastructures.StartModelMode(ctx,name,*offline||*sandbox);if err!=nil{return err}}
+  if m==nil{
+   note:=" (first use may download it; "+prog+" setup "+name+" shows progress)";if *offline||*sandbox{note=" (cached)"}
+   fmt.Fprintln(os.Stderr,"Starting local model "+name+note+"...")
+   var err error;m,err=infrastructures.StartModelMode(ctx,name,*offline||*sandbox);if err!=nil{return err}
+  }
   deterministic=false
   current:=a;current.Model=m;current.Conversation=conversation
   recipeUsed:=false

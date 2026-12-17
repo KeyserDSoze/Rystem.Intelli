@@ -68,3 +68,25 @@ actual installation. These scores are not new v0.0.10 model measurements.
 Candidate `fba950b` passed [build checkpoint 49751567464](https://github.com/KeyserDSoze/Rystem.Intelli/actions/runs/49751567464) (shell syntax, go vet, go test, all CLI smokes, Linux AMD64/ARM64 compilation and doctor) and [generic service acceptance 49751567401](https://github.com/KeyserDSoze/Rystem.Intelli/actions/runs/49751567401) (actual user service config/metadata, active/inactive check, denial, approved restart and missing-unit refusal). Journal output was not exercised by that fixture. Release publication and repeated application acceptance are separate.
 
 Published [v0.0.10](https://github.com/KeyserDSoze/Rystem.Intelli/releases/tag/v0.0.10) at `6846af1` (experimental): [release 49751793802](https://github.com/KeyserDSoze/Rystem.Intelli/actions/runs/49751793802) green including live updater and both architecture archives/checksums. [Repeated actual recipe acceptance 49751793736](https://github.com/KeyserDSoze/Rystem.Intelli/actions/runs/49751793736) green for both package and service jobs, including natural-language installation, rerun, managed recovery and foreign-unit refusal. Journal retrieval on real user/system managers, actual WSL, ARM64 OpenChamber and successful isolation are not certified; no new model benchmark run.
+
+## v0.0.11 candidate (#20)
+
+Standard gates add `scripts/smoke-install.sh` (install.sh into a disposable
+HOME creates the `rystem` alias, both names report the same version,
+reinstall is idempotent, a foreign `rystem` survives; setup-runtime.sh
+replaces a dangling Intelli runtime link and refuses a foreign one, without
+downloads) and `scripts/smoke-prompts.sh` (piped empty line and EOF decline,
+`yes` accepts, trailing flags are rejected, and under a real pseudo-terminal
+via `script` Enter accepts while an Enter typed before the prompt is
+discarded). Both must run as a non-root user. Unit tests cover answer parsing,
+bounded re-prompts, cancellation, type-ahead ordering, alias safety, HTML
+extraction on hostile/malformed fixtures, redirect and content-type policy,
+Markdown, keyless Lite fallback, snippets, excerpts and research provenance.
+
+`TestLiveDocumentationResearch` (opt-in `INTELLI_LIVE_DOCS=1`, run by the
+integration workflow's keyless job) fetches real OpenChamber, Docker,
+ArchWiki and Node.js pages through the production fetcher and checks the
+excerpts for the expected facts, then runs one real keyless search. Providers
+can throttle or change markup; failures there are evidence, not release gates.
+Real-model research acceptance remains manual (#23): record model, goal,
+approvals and whether the model requested `docs`/`web` itself.

@@ -67,3 +67,8 @@ jobs:
         env:
           INTELLI_LIVE_SEARCH: "1"
         run: go test ./src/Infrastructures -run '^TestKeylessLive$' -v -count=1
+      - name: Real documentation fetch, extraction and excerpts (providers may throttle)
+        if: always()
+        env:
+          INTELLI_LIVE_DOCS: "1"
+        run: go test ./src/Infrastructures -run '^TestLiveDocumentationResearch$' -v -count=1

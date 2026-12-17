@@ -35,6 +35,12 @@ func TestRealShell(t *testing.T){
  if r:=s.Run(ctx,"if");r.Exit!=2{t.Fatal("syntax error lost",r)}
  if r:=s.Run(ctx,"sleep 20 & wait");r.Exit!=124{t.Fatal("timeout lost",r)}
 }
+// Agent runs keep runtime errors but hide per-request llama.cpp logs; setup stays verbose.
+func TestRuntimeArgumentsVerbosity(t *testing.T){
+ quiet:=strings.Join(serverArgs("m:Q4",1234,"k",true,false)," ");verbose:=strings.Join(serverArgs("m:Q4",1234,"k",false,true)," ")
+ if !strings.Contains(quiet,"--offline")||!strings.Contains(quiet,"-lv 1")||!strings.Contains(quiet,"--host 127.0.0.1 --port 1234 --api-key k"){t.Fatal(quiet)}
+ if strings.Contains(verbose,"-lv")||strings.Contains(verbose,"--offline")||!strings.Contains(verbose,"-c 8192 --parallel 1"){t.Fatal(verbose)}
+}
 func TestAtomicModelSelection(t *testing.T){
  t.Setenv("XDG_CONFIG_HOME",t.TempDir())
  if e:=SaveModel("lite");e!=nil{t.Fatal(e)}

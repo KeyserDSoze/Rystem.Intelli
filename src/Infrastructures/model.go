@@ -33,16 +33,23 @@ func SaveModel(name string)error{
 }
 func SelectedModel()(string,error){p,e:=configPath();if e!=nil{return "",e};b,e:=os.ReadFile(p);if os.IsNotExist(e){return "nl2sh",nil};if e!=nil{return "",e};name:=strings.TrimSpace(string(b));if _,ok:=Models[name];!ok{return "",fmt.Errorf("unknown configured model")};return name,nil}
 type LocalModel struct{ url,key string; client *http.Client; cmd *exec.Cmd; done chan error; closeOnce sync.Once }
-func StartModel(ctx context.Context,name string)(*LocalModel,error){return StartModelMode(ctx,name,false)}
-func StartModelMode(ctx context.Context,name string,offline bool)(*LocalModel,error){
+func StartModel(ctx context.Context,name string)(*LocalModel,error){return startModel(ctx,name,false,true)}
+// StartModelMode starts the runtime for agent runs: llama.cpp prints errors only,
+// so its per-request logs do not interleave with plans and confirmations.
+func StartModelMode(ctx context.Context,name string,offline bool)(*LocalModel,error){return startModel(ctx,name,offline,false)}
+func serverArgs(id string,port int,token string,offline,verbose bool)[]string{
+ args:=[]string{"-hf",id,"--host","127.0.0.1","--port",fmt.Sprint(port),"--api-key",token,"-ngl","0","-c","8192","--parallel","1"}
+ if offline{args=append(args,"--offline")}
+ if !verbose{args=append(args,"-lv","1")}
+ return args
+}
+func startModel(ctx context.Context,name string,offline,verbose bool)(*LocalModel,error){
  id,ok:=Models[name];if !ok{return nil,fmt.Errorf("unknown model")}
  bin,e:=exec.LookPath("llama-server");if e!=nil{return nil,fmt.Errorf("install llama-server from llama.cpp and add it to PATH: %w",e)}
  l,e:=net.Listen("tcp","127.0.0.1:0");if e!=nil{return nil,e};port:=l.Addr().(*net.TCPAddr).Port;l.Close()
  var key [32]byte;if _,e=rand.Read(key[:]);e!=nil{return nil,e}
  token:=hex.EncodeToString(key[:]);url:=fmt.Sprintf("http://127.0.0.1:%d",port)
- args:=[]string{"-hf",id,"--host","127.0.0.1","--port",fmt.Sprint(port),"--api-key",token,"-ngl","0","-c","8192","--parallel","1"}
- if offline{args=append(args,"--offline")}
- cmd:=exec.CommandContext(ctx,bin,args...)
+ cmd:=exec.CommandContext(ctx,bin,serverArgs(id,port,token,offline,verbose)...)
  cmd.Stderr=os.Stderr
  if e=cmd.Start();e!=nil{return nil,e}
  m:=&LocalModel{url:url,key:token,client:&http.Client{Timeout:5*time.Minute,Transport:&http.Transport{},CheckRedirect:func(*http.Request,[]*http.Request)error{return http.ErrUseLastResponse}},cmd:cmd,done:make(chan error,1)}

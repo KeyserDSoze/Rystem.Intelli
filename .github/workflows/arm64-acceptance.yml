@@ -24,6 +24,9 @@ jobs:
           bash scripts/smoke-operations.sh
           bash scripts/smoke-recipes.sh
           bash scripts/smoke-hybrid.sh
+          bash scripts/smoke-procedures.sh
+          bash scripts/smoke-install.sh
+          bash scripts/smoke-prompts.sh
       - name: Install pinned ARM64 runtime
         run: |
           bash scripts/setup-runtime.sh

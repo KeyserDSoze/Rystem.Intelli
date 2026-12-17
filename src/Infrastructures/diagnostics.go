@@ -23,7 +23,7 @@ func Inspect(ctx context.Context,kind string)(string,error){
  bin:=fixedBin(name);if bin==""{return "",fmt.Errorf("%s unavailable",name)}
  ctx,cancel:=context.WithTimeout(ctx,8*time.Second);defer cancel()
  cmd:=exec.CommandContext(ctx,bin,args...);cmd.Env=[]string{"PATH=/usr/bin:/bin:/usr/sbin:/sbin","LANG=C","LC_ALL=C"}
- var out bounded;cmd.Stdout=&out;cmd.Stderr=&out;configureCancellation(cmd,true)
+ var out headBuffer;out.limit=64<<10;cmd.Stdout=&out;cmd.Stderr=&out;configureCancellation(cmd,true)
  if e:=cmd.Run();e!=nil{return "",fmt.Errorf("%s: %s",name,clean(out.String(),300))}
  return name+" output:\n"+headLines(out.String(),30,2400),nil
 }

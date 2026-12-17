@@ -10,7 +10,6 @@ import (
  "time"
  "unicode"
  "syscall"
- "unsafe"
  "github.com/KeyserDSoze/Rystem.Intelli/src/Business"
  "github.com/KeyserDSoze/Rystem.Intelli/src/Domains"
 )
@@ -20,7 +19,7 @@ func (b *bounded) String()string{b.mu.Lock();defer b.mu.Unlock();return b.s}
 
 type Shell struct{ Timeout time.Duration }
 // Only detached jobs are put in a separate process group; interactive sudo must retain its terminal.
-func hasTerminal()bool{var t syscall.Termios;_,_,e:=syscall.Syscall(syscall.SYS_IOCTL,os.Stdin.Fd(),uintptr(syscall.TCGETS),uintptr(unsafe.Pointer(&t)));return e==0}
+func hasTerminal()bool{return IsTerminal(os.Stdin)}
 func configureCancellation(cmd *exec.Cmd,detached bool){if detached{cmd.SysProcAttr=&syscall.SysProcAttr{Setpgid:true};cmd.Cancel=func()error{if cmd.Process==nil{return os.ErrProcessDone};e:=syscall.Kill(-cmd.Process.Pid,syscall.SIGKILL);if e==syscall.ESRCH{return os.ErrProcessDone};return e}};cmd.WaitDelay=2*time.Second}
 func (s Shell) Run(ctx context.Context, script string) domains.Result {
  if strings.IndexFunc(script,func(r rune)bool{return r!='\n'&&r!='\t'&&(unicode.IsControl(r)||unicode.In(r,unicode.Cf))})>=0{return domains.Result{Exit:2,Output:"Unsafe control characters in script"}}

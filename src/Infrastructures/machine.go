@@ -24,6 +24,8 @@ type packageEntry struct{name,version string}
 var commonTools=[]string{"apt","apt-get","dpkg","dnf","yum","rpm","pacman","apk","zypper","snap","flatpak","bash","sudo","systemctl","journalctl","node","nodejs","npm","npx","python3","pip3","go","git","curl","wget","docker","podman","nginx","apache2","caddy","postgres","psql","mysql","redis-server","openchamber","opencode"}
 var baseline=[]string{"nodejs","node","npm","python3","python3-pip","docker","docker.io","docker-ce","podman","nginx","apache2","caddy","postgresql","mysql-server","redis-server","git","curl","bash","sudo","systemd","openssh-server","ufw","snapd","flatpak","openchamber","opencode"}
 var word=regexp.MustCompile("[a-z0-9][a-z0-9.+_-]*")
+// apk info -v returns name-version; the version starts with a digit.
+var apkVersion=regexp.MustCompile("-[0-9]")
 func readSmall(path string)string{f,e:=os.Open(path);if e!=nil{return ""};defer f.Close();b,e:=io.ReadAll(io.LimitReader(f,64<<10));if e!=nil{return ""};return string(b)}
 func clean(s string,n int)string{s=strings.Map(func(r rune)rune{if unicode.IsControl(r)||unicode.In(r,unicode.Cf){return ' '};return r},s);s=strings.Join(strings.Fields(s)," ");if len(s)>n{s=strings.ToValidUTF8(s[:n],"")};return s}
 func osSummary(raw string)string{
@@ -71,8 +73,8 @@ func parsePackage(manager,line string)(packageEntry,bool){
  case "dpkg-query":f:=strings.Split(line,"\t");if len(f)!=3||(len(f[0])<2||f[0][1]!='i'){return packageEntry{},false};name,version=f[1],f[2]
  case "rpm":f:=strings.Split(line,"\t");if len(f)!=2{return packageEntry{},false};name,version=f[0],f[1]
  case "pacman":f:=strings.Fields(line);if len(f)!=2{return packageEntry{},false};name,version=f[0],f[1]
- case "apk": // apk info -v returns name-version; version starts with a digit.
-  idx:=regexp.MustCompile("-[0-9]").FindStringIndex(line);if idx==nil{return packageEntry{},false};name,version=line[:idx[0]],line[idx[0]+1:]
+ case "apk":
+  idx:=apkVersion.FindStringIndex(line);if idx==nil{return packageEntry{},false};name,version=line[:idx[0]],line[idx[0]+1:]
  default:return packageEntry{},false
  }
  name=clean(name,80);version=clean(version,60);return packageEntry{name,version},name!=""&&version!=""

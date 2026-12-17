@@ -1,6 +1,7 @@
 package main
 
-const bashCompletion = `# Intelli Bash completion
+// The same completion serves both command names of the executable.
+const bashCompletion = `# Intelli Bash completion (intelli and rystem)
 _intelli_complete() {
   local cur prev
   cur="${COMP_WORDS[COMP_CWORD]}"
@@ -12,8 +13,8 @@ _intelli_complete() {
     procedure) COMPREPLY=( $(compgen -W "list show add remember remove run --dry-run --steps --offline --no-history" -- "$cur") );;
     knowledge) COMPREPLY=( $(compgen -W "list search add remember remove" -- "$cur") );;
     completion) COMPREPLY=( $(compgen -W "bash" -- "$cur") );;
-    *) COMPREPLY=( $(compgen -W "setup models update doctor chat history inspect recipe procedure file undo knowledge benchmark completion monitor --steps --dry-run --offline --sandbox --no-history --record-details --no-recipes --model --knowledge --attempts --man --web --session --repeat --complex --interval --count --repair --user --config --logs --version" -- "$cur") );;
+    *) COMPREPLY=( $(compgen -W "help setup models update doctor chat history inspect recipe procedure file undo knowledge benchmark completion monitor --help --steps --dry-run --offline --sandbox --no-history --record-details --no-recipes --model --knowledge --attempts --man --web --session --repeat --complex --interval --count --repair --user --config --logs --version" -- "$cur") );;
   esac
 }
-complete -F _intelli_complete intelli
+complete -F _intelli_complete intelli rystem
 `

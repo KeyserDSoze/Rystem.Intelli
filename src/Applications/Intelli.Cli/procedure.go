@@ -12,41 +12,41 @@ import (
 )
 
 func procedureCommand(args []string,ask func(string)bool,run func([]string,string,bool,bool,bool,bool,bool)error)error{
- f:=flag.NewFlagSet("intelli procedure",flag.ContinueOnError)
+ f:=flag.NewFlagSet(prog+" procedure",flag.ContinueOnError)
  dry:=f.Bool("dry-run",false,"preview every subgoal without execution")
  steps:=f.Bool("steps",false,"review each fixed step")
  offline:=f.Bool("offline",false,"refuse download-capable procedures")
  noHistory:=f.Bool("no-history",false,"do not record recipe runs")
  if e:=f.Parse(args);e!=nil{return e}
  a:=f.Args()
- if len(a)==0{return fmt.Errorf("usage: intelli procedure [flags] list|show NAME|add NAME RECIPE...|remember NAME RUN_ID|remove NAME|run NAME")}
+ if len(a)==0{return fmt.Errorf("usage: %s procedure [flags] list|show NAME|add NAME RECIPE...|remember NAME RUN_ID|remove NAME|run NAME",prog)}
  if a[0]!="run"&&(*dry||*steps||*offline||*noHistory){return fmt.Errorf("execution flags require procedure run")}
  state,e:=infrastructures.OpenState();if e!=nil{return e}
  switch a[0]{
  case "list":
-  if len(a)!=1{return fmt.Errorf("usage: intelli procedure list")}
+  if len(a)!=1{return fmt.Errorf("usage: %s procedure list",prog)}
   all,e:=state.Procedures();if e!=nil{return e}
   for _,p:=range all{fmt.Println(p.Name+": "+strings.Join(p.Recipes," -> "))}
   return nil
  case "show","run":
-  if len(a)!=2{return fmt.Errorf("usage: intelli procedure %s NAME",a[0])}
+  if len(a)!=2{return fmt.Errorf("usage: %s procedure %s NAME",prog,a[0])}
   p,e:=state.Procedure(a[1]);if e!=nil{return e}
   if a[0]=="show"{fmt.Println(p.Name+": "+strings.Join(p.Recipes," -> "));return nil}
   return run(p.Recipes,"procedure "+p.Name,*dry,*steps,*noHistory,false,*offline)
  case "add","remember":
   var p domains.Procedure
   if a[0]=="add"{
-   if len(a)<3{return fmt.Errorf("usage: intelli procedure add NAME RECIPE...")}
+   if len(a)<3{return fmt.Errorf("usage: %s procedure add NAME RECIPE...",prog)}
    p=domains.Procedure{Name:a[1],Recipes:a[2:]}
   }else{
-   if len(a)!=3{return fmt.Errorf("usage: intelli procedure remember NAME RUN_ID")}
+   if len(a)!=3{return fmt.Errorf("usage: %s procedure remember NAME RUN_ID",prog)}
    p,e=state.ProcedureFromRun(a[1],a[2]);if e!=nil{return e}
   }
   if e=business.ValidateProcedure(p);e!=nil{return e}
-  if !ask("Save local procedure "+p.Name+": "+strings.Join(p.Recipes," -> ")+" (no execution authorization) ?"){return domains.ErrDeclined}
+  if !ask("Save local procedure "+p.Name+": "+strings.Join(p.Recipes," -> ")+" (no execution authorization)?"){return domains.ErrDeclined}
   return state.SaveProcedure(p)
  case "remove":
-  if len(a)!=2{return fmt.Errorf("usage: intelli procedure remove NAME")}
+  if len(a)!=2{return fmt.Errorf("usage: %s procedure remove NAME",prog)}
   p,e:=state.Procedure(a[1]);if e!=nil{return e}
   if !ask("Remove local procedure "+p.Name+"?"){return domains.ErrDeclined}
   return state.RemoveProcedure(p.Name)
@@ -55,12 +55,12 @@ func procedureCommand(args []string,ask func(string)bool,run func([]string,strin
 }
 
 func inspectServiceCommand(ctx context.Context,args []string)error{
- f:=flag.NewFlagSet("intelli inspect service",flag.ContinueOnError)
+ f:=flag.NewFlagSet(prog+" inspect service",flag.ContinueOnError)
  user:=f.Bool("user",false,"select user systemd manager")
  config:=f.Bool("config",false,"include bounded effective unit files (may contain secrets)")
  logs:=f.Bool("logs",false,"include bounded recent journal (may contain secrets)")
  if e:=f.Parse(args);e!=nil{return e}
- if f.NArg()!=1{return fmt.Errorf("usage: intelli inspect service [--user] [--config] [--logs] UNIT.service")}
+ if f.NArg()!=1{return fmt.Errorf("usage: %s inspect service [--user] [--config] [--logs] UNIT.service",prog)}
  if *config||*logs{fmt.Println("Local output may include sensitive configuration or logs; not sent to model or history.")}
  s,e:=infrastructures.InspectService(ctx,*user,f.Arg(0),*config,*logs);if e!=nil{return e}
  fmt.Println(safe(s));return nil

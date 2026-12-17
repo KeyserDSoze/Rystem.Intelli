@@ -31,6 +31,8 @@ intelli --version
 
 If the anonymous GitHub API refuses the release list, pass --version v0.0.9 (or another published release) to the installer. Read the script before running it. The model download requires network access.
 
+`rystem` is a second name for the same program: the installers create `~/.local/bin/rystem -> intelli`, so `rystem "goal"`, `rystem setup` or `rystem update` behave exactly like the `intelli` equivalents. An unrelated existing `rystem` file is never replaced.
+
 ## Ubuntu (native Linux)
 
 Run the following commands in an Ubuntu Bash terminal as a normal user. Only APT needs sudo.
@@ -146,7 +148,7 @@ The OpenSSL development package enables HTTPS support in current upstream builds
 intelli setup
 ```
 
-Choose `1` for NL2SH 1.5B (default), `2` for Qwen2.5-Coder 0.5B (lower-memory), `3` for Qwen2.5-Coder 3B or `4` for Qwen2.5-Coder 7B (larger experimental profiles). Confirm with `y` or `s`. The first run downloads GGUF weights through llama.cpp and caches them locally. Full generic-agent quality acceptance remains open. The 4 GB RAM starting point applies to small models, not the larger profiles.
+Choose `1` for NL2SH 1.5B (default), `2` for Qwen2.5-Coder 0.5B (lower-memory), `3` for Qwen2.5-Coder 3B or `4` for Qwen2.5-Coder 7B (larger experimental profiles). Press Enter to confirm (or type `y`/`s`; `n` declines). The first run downloads GGUF weights through llama.cpp and caches them locally. Full generic-agent quality acceptance remains open. The 4 GB RAM starting point applies to small models, not the larger profiles.
 
 Start with a read-only diagnostic and a dry run (the --steps flag is available from v0.0.4):
 
@@ -157,7 +159,7 @@ intelli --dry-run "Show me the available disk space"
 intelli --steps "Show me the available disk space"
 ```
 
-In guided mode, review each exact execution and verification script, and approve with `y` (or `s`) only if it matches the request. The final confirmation checks whether the observed result actually satisfies the goal. After this works, try a more involved request on a disposable test system:
+In guided mode, review each exact execution and verification script, and press Enter (or `y`/`s`) to approve only if it matches the request; type `n` to decline. The final confirmation checks whether the observed result actually satisfies the goal. After this works, try a more involved request on a disposable test system:
 
 ```bash
 intelli --dry-run "Install Node.js and configure an OpenChamber service"
@@ -205,7 +207,7 @@ intelli --web "Ubuntu OpenChamber official installation" "Install OpenChamber"
 intelli --attempts 5 "Fix my application service"
 ```
 
-Setup offers NL2SH 1.5B and Qwen2.5-Coder 0.5B, 3B and 7B. Model files are cached by llama.cpp. No cloud inference. Initial model download needs Internet; search is optional and requires explicit query approval. Brave is used when BRAVE_SEARCH_API_KEY is set; otherwise the best-effort DuckDuckGo HTML search returns public links and may fail if blocked or changed. The agent can request local manuals, approved Brave searches, and approved HTTPS fetches from a fixed official-documentation host allowlist during planning and repair (three research calls max). Search supplies snippets, and HTML retrieval extracts bounded plain text; these are not guaranteed complete or accurate.
+Setup offers NL2SH 1.5B and Qwen2.5-Coder 0.5B, 3B and 7B. Model files are cached by llama.cpp. No cloud inference. Initial model download needs Internet; search is optional and requires explicit query approval. Brave is used when BRAVE_SEARCH_API_KEY is set; otherwise the best-effort DuckDuckGo HTML search returns public links and snippets, retrying the same approved query once on DuckDuckGo Lite when throttled, and may still fail if blocked or changed. The agent can request local manuals, approved searches, and approved HTTPS fetches from a fixed official-documentation host allowlist during planning and repair (three research calls max); search results mark the links it can fetch. Retrieved text is reduced to goal-relevant excerpts that keep their source line; it is not guaranteed complete or accurate. Flags must precede the goal (`intelli --dry-run "goal"`); a flag after the goal is rejected.
 
 Every proposal (including research and repair turns) receives a fresh local machine summary: OS/kernel/architecture, sampled CPU usage/load, RAM/swap, root disk, package managers, installed package count and goal-relevant versions, and executable availability. The summary is bounded and not a complete inventory. Unknown metrics stay unknown; CPU/memory may reflect the host in containers; current cgroup v2 limits are included when available. `intelli doctor [goal]` displays the same context without starting a model. No hostnames, user names, environment dumps, or private paths are collected. External searches still require explicit query approval.
 
@@ -228,6 +230,7 @@ intelli --version
 | Symptom | What to check |
 | --- | --- |
 | `intelli: command not found` | `export PATH="$HOME/.local/bin:$PATH"`; check `ls -l ~/.local/bin/intelli`. |
+| `rystem: command not found` | Run `intelli update` (v0.0.11+ adds the alias) or `ln -s intelli ~/.local/bin/rystem` if that name is free. |
 | `llama-server` missing | Install the Linux AI runtime and check `command -v llama-server`. |
 | Model download or HTTPS error | Check network access, disk space, CA certificates and runtime HTTPS support. Retry `intelli setup`. |
 | Runtime startup fails or is killed | Run `intelli doctor`; check available memory and try model 2. |
@@ -239,7 +242,7 @@ Report reproducible errors through [GitHub Issues](https://github.com/KeyserDSoz
 
 ## Development
 
-Follow AGENTS.md, adr/ and docs/. Work directly on main, tracked by [issues](https://github.com/KeyserDSoze/Rystem.Intelli/issues). Go 1.23+. Run go test ./... and go vet ./.... Use scripts/build.sh to produce Linux amd64/arm64 archives. See docs/testing.md for acceptance requirements. To build the CLI from source: `go build -o intelli ./src/Applications/Intelli.Cli`.
+Follow AGENTS.md, adr/ and docs/. Work directly on main, tracked by [issues](https://github.com/KeyserDSoze/Rystem.Intelli/issues). Go 1.23+. Run go test ./... and go vet ./.... Use scripts/build.sh to produce Linux amd64/arm64 archives. See docs/testing.md for acceptance requirements. To build the CLI from source: `go build -o intelli ./src/Applications/Intelli.Cli` (add the second name with `ln -s intelli rystem` in the same directory).
 
 
 ### Plan preflight (v0.0.7)
@@ -341,3 +344,40 @@ OpenChamber service.
 Generic model benchmark remains independent: v0.0.9 coder3 7/8, coder7 6/8,
 lite 6/8, NL2SH 4/8; all four missed at least one case. Complex matches are
 structural dry-run checks, not verified installations. See #15 and #19.
+
+## rystem command, Enter confirmations and documentation research (v0.0.11 candidate)
+
+```bash
+rystem --help
+rystem --steps "Mostrami lo spazio disponibile sul disco"
+rystem --dry-run --web "Install Docker Engine on Ubuntu official documentation" "Install Docker Engine on Ubuntu"
+```
+
+`rystem` and `intelli` are the same executable (see ADR 0010). New installs get
+both names; existing installations get `rystem` by running `intelli update`
+once they run v0.0.11 or later (the update from v0.0.10 itself is performed by
+the older updater, so run `intelli update` again or create the link manually).
+
+On an interactive terminal every confirmation shows `[Y/n]`: press Enter (or
+`y`, `yes`, `s`, `sì`) to accept and `n` to decline; an unclear answer is asked
+again at most three times and then declines. Anything typed before a prompt
+appears is discarded, so a stray Enter pressed while the model is thinking
+cannot approve a command you have not seen. Piped or scripted input is
+unchanged and fail-closed: `[y/N]`, only an explicit `y`/`yes` accepts, an
+empty line or end of input declines. Commands remain unsandboxed; read each one
+before pressing Enter.
+
+Documentation fetches follow redirects only within the HTTPS official-host
+allowlist (for example `docs.openchamber.dev/install` -> `/install/`), prefer
+Markdown when a site offers it, and extract main content and code blocks from
+HTML instead of navigation or scripts. The model receives goal-relevant
+excerpts (Italian goals are matched against English documentation terms) with
+the source URL kept, and is told which hosts it may fetch. Allowed hosts
+include the previous list plus ubuntu.com, wiki.ubuntu.com, wiki.debian.org,
+learn.microsoft.com, docs.npmjs.com, systemd.io, docs.podman.io, nginx.org,
+httpd.apache.org, caddyserver.com, www.postgresql.org, dev.mysql.com,
+redis.io, docs.python.org, go.dev, git-scm.com, snapcraft.io and
+docs.flatpak.org. Local `man` research keeps the beginning of the page and the
+relevant sections instead of its footer. Agent runs print one status line
+while the local model starts instead of llama.cpp request logs; `setup` still
+shows the runtime output. Live research evidence is recorded in #23.

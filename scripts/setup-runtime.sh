@@ -49,5 +49,15 @@ LAUNCHER
   mv -T -- "$tmp/payload" "$runtime"
 fi
 "$runtime/.intelli-launch" --version
-ln -s -- "$runtime/.intelli-launch" "$HOME/.local/bin/llama-server"
+link="$HOME/.local/bin/llama-server"
+if [[ -L "$link" ]]; then
+  # Replace only a stale link into Intelli's runtime directory (for example a removed version).
+  case "$(readlink -- "$link")" in
+    "$root"/*) rm -f -- "$link" ;;
+    *) echo "Existing $link is not managed by Intelli; leaving it unchanged" >&2; exit 1 ;;
+  esac
+elif [[ -e "$link" ]]; then
+  echo "Existing $link is not managed by Intelli; leaving it unchanged" >&2; exit 1
+fi
+ln -s -- "$runtime/.intelli-launch" "$link"
 echo "Installed llama.cpp $tag ($arch) in $runtime"

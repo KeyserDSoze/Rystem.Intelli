@@ -19,8 +19,8 @@ trap 'rm -rf "$tmp"' EXIT
 cd "$tmp"
 asset="intelli-${tag#v}-linux-$arch.tar.gz"
 base="https://github.com/KeyserDSoze/Rystem.Intelli/releases/download/$tag"
-curl --fail --location --silent --show-error --proto '=https' --proto-redir '=https' "$base/$asset" -o "$asset"
-curl --fail --location --silent --show-error --proto '=https' --proto-redir '=https' "$base/SHA256SUMS" -o SHA256SUMS
+curl --fail --location --silent --show-error --max-time 120 --proto '=https' --proto-redir '=https' "$base/$asset" -o "$asset"
+curl --fail --location --silent --show-error --max-time 60 --proto '=https' --proto-redir '=https' "$base/SHA256SUMS" -o SHA256SUMS
 awk -v asset="$asset" '$2 == asset {print}' SHA256SUMS > selected.sha256
 [[ "$(wc -l < selected.sha256)" == 1 ]] || { echo "Missing or ambiguous checksum" >&2; exit 1; }
 sha256sum --strict -c selected.sha256
@@ -28,5 +28,10 @@ tar -xzf "$asset" intelli
 if [[ "$with_runtime" == --with-runtime ]]; then bash "$script_dir/setup-runtime.sh"; fi
 install -d "$HOME/.local/bin"
 install -m 0755 intelli "$HOME/.local/bin/intelli"
+# rystem is a second name for the same executable; an unrelated file is never replaced.
+alias_path="$HOME/.local/bin/rystem"
+if [[ -L "$alias_path" && "$(readlink -- "$alias_path")" == intelli ]]; then :
+elif [[ -e "$alias_path" || -L "$alias_path" ]]; then echo "Leaving existing $alias_path unchanged; the rystem command was not created" >&2
+else ln -s -- intelli "$alias_path"; fi
 "$HOME/.local/bin/intelli" --version
-echo "Ensure ~/.local/bin is on PATH. If needed, run scripts/setup-runtime.sh, then intelli setup."
+echo "Ensure ~/.local/bin is on PATH. Use intelli or rystem. If needed, run scripts/setup-runtime.sh, then intelli setup."

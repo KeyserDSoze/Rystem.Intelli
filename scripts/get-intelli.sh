@@ -52,6 +52,11 @@ awk -v asset="$asset" '$2 == asset {print}' "$tmp/SHA256SUMS" > "$tmp/selected.s
 (cd "$tmp" && sha256sum --strict -c selected.sha256)
 tar -xzf "$tmp/$asset" -C "$tmp" intelli install.sh setup-runtime.sh
 (cd "$tmp" && bash install.sh --with-runtime)
+# Archives before v0.0.11 do not create the rystem command; add it the same safe way.
+alias_path="$HOME/.local/bin/rystem"
+if [[ -L "$alias_path" && "$(readlink -- "$alias_path")" == intelli ]]; then :
+elif [[ -e "$alias_path" || -L "$alias_path" ]]; then echo "Leaving existing $alias_path unchanged; the rystem command was not created" >&2
+else ln -s -- intelli "$alias_path"; fi
 export PATH="$HOME/.local/bin:$PATH"
 "$HOME/.local/bin/intelli" --version
 if [[ -t 0 ]]; then
