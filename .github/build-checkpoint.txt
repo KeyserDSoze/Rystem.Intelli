@@ -1,1 +1,1 @@
-streamed summary #25
+summary: nl2sh excluded, lazy header #25

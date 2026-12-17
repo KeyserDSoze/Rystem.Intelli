@@ -9,13 +9,18 @@ import (
  "io"
  "net/http"
  "strings"
+ "github.com/KeyserDSoze/Rystem.Intelli/src/Domains"
 )
 const maxSummaryBytes=4000
 const maxStreamEvent=1<<20
 
 // Summarize streams a short plain-text answer from the local runtime and calls
 // emit for every text chunk as it arrives. The request has no JSON schema.
+// SummaryCapable reports whether a profile writes prose. nl2sh is fine-tuned to
+// answer every prompt with a shell command, so its "summary" would be a command.
+func SummaryCapable(name string)bool{return name!="nl2sh"}
 func(m *LocalModel)Summarize(ctx context.Context,prompt string,emit func(string))error{
+ if !SummaryCapable(m.name){return domains.ErrSummaryUnsupported}
  body,_:=json.Marshal(map[string]any{"messages":[]map[string]string{{"role":"user","content":prompt}},"temperature":0.1,"max_tokens":350,"stream":true})
  req,e:=http.NewRequestWithContext(ctx,"POST",m.url+"/v1/chat/completions",bytes.NewReader(body));if e!=nil{return e}
  req.Header.Set("Authorization","Bearer "+m.key);req.Header.Set("Content-Type","application/json");req.Header.Set("Accept","text/event-stream")

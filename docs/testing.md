@@ -162,7 +162,8 @@ a verified, executed run; never for dry runs, failures, declined runs or without
 a Stream sink; summary errors never fail the run; only the final attempt's
 bounded observations reach the prompt). `TestRealModelSummary` (opt-in, in the
 model acceptance workflow) requires several streamed chunks that contain the
-observed value. Local real-model check with lite (0.5B, b13335, non-root):
+observed value for prose models and `ErrSummaryUnsupported` for nl2sh, which
+answered the summary prompt with the command `df -h /` in CI run 50081474665. Local real-model check with lite (0.5B, b13335, non-root):
 chunks arrived about every 12 ms after a 0.4 s first token; the first prompt
 variant restated the goal in English, a worked example was copied verbatim, and
 the shipped rules-plus-trailing-instruction prompt answered Italian goals in

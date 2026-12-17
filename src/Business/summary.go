@@ -2,6 +2,7 @@ package business
 
 import (
  "context"
+ "errors"
  "fmt"
  "strings"
  "github.com/KeyserDSoze/Rystem.Intelli/src/Domains"
@@ -28,7 +29,9 @@ func tailText(s string,n int)string{s=strings.TrimSpace(strings.ToValidUTF8(s,""
 // changes the result of the run: failures only produce a notice.
 func(a Agent)summarize(ctx context.Context,goal string,ran []observation,verification string){
  s,ok:=a.Model.(domains.Summarizer);if !ok||a.Stream==nil||a.DryRun||len(ran)==0{return}
- a.Report("Summary (written by the local model from the observed output; it may be wrong):")
- if e:=s.Summarize(ctx,summaryPrompt(goal,ran,verification),a.Stream);e!=nil{a.Stream("\n");if ctx.Err()==nil{a.Report("Summary unavailable: "+concise(e.Error()))};return}
- a.Stream("\n")
+ started:=false
+ emit:=func(text string){if !started{started=true;a.Report("Summary (written by the local model from the observed output; it may be wrong):")};a.Stream(text)}
+ e:=s.Summarize(ctx,summaryPrompt(goal,ran,verification),emit)
+ if started{a.Stream("\n")}
+ if e!=nil&&!errors.Is(e,domains.ErrSummaryUnsupported)&&ctx.Err()==nil{a.Report("Summary unavailable: "+concise(e.Error()))}
 }

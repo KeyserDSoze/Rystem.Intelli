@@ -37,6 +37,10 @@ type Model interface {
 }
 // Summarizer streams a plain-language answer chunk by chunk. A model may also
 // implement it; the text is only displayed and never executed.
+// ErrSummaryUnsupported means the model cannot write prose (for example a
+// model that only translates requests into shell commands).
+var ErrSummaryUnsupported = errors.New("model cannot write summaries")
+
 type Summarizer interface {
 	Summarize(ctx context.Context, prompt string, emit func(string)) error
 }

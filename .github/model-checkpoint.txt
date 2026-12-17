@@ -1,1 +1,1 @@
-streamed summary real-model test #25
+summary: nl2sh unsupported check #25

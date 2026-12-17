@@ -38,6 +38,14 @@ func TestSummaryNotRequestedWithoutExecutionOrSuccess(t *testing.T){
   if len(m.prompts2)!=0||out.Len()!=0{t.Fatalf("summary produced: %q %d",out.String(),len(m.prompts2))}
  })}
 }
+// A shell-command model (nl2sh) answers with commands, not prose: stay silent instead of showing them.
+func TestSummaryUnsupportedModelIsSilent(t *testing.T){
+ m:=&summaryModel{sequenceModel:&sequenceModel{plans:[]domains.Proposal{plan("first")}},err:domains.ErrSummaryUnsupported}
+ var out strings.Builder;reports:=[]string{}
+ a:=summaryAgent(m,&sequenceExecutor{},&out,&reports)
+ if e:=a.Run(context.Background(),"goal","");e!=nil{t.Fatal(e)}
+ all:=strings.Join(reports,"\n");if out.Len()!=0||strings.Contains(all,"Summary"){t.Fatalf("%q %q",out.String(),all)}
+}
 func TestSummaryFailureNeverFailsVerifiedRun(t *testing.T){
  m:=&summaryModel{sequenceModel:&sequenceModel{plans:[]domains.Proposal{plan("first")}},err:fmt.Errorf("stream broke")}
  var out strings.Builder;reports:=[]string{}

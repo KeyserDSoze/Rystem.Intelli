@@ -32,7 +32,7 @@ func SaveModel(name string)error{
  if _,e=f.WriteString(name+"\n");e!=nil{return e};if e=f.Sync();e!=nil{return e};if e=f.Close();e!=nil{return e};return os.Rename(f.Name(),p)
 }
 func SelectedModel()(string,error){p,e:=configPath();if e!=nil{return "",e};b,e:=os.ReadFile(p);if os.IsNotExist(e){return "nl2sh",nil};if e!=nil{return "",e};name:=strings.TrimSpace(string(b));if _,ok:=Models[name];!ok{return "",fmt.Errorf("unknown configured model")};return name,nil}
-type LocalModel struct{ url,key string; client *http.Client; cmd *exec.Cmd; done chan error; closeOnce sync.Once }
+type LocalModel struct{ name,url,key string; client *http.Client; cmd *exec.Cmd; done chan error; closeOnce sync.Once }
 func StartModel(ctx context.Context,name string)(*LocalModel,error){return startModel(ctx,name,false,true)}
 // StartModelMode starts the runtime for agent runs: llama.cpp prints errors only,
 // so its per-request logs do not interleave with plans and confirmations.
@@ -52,7 +52,7 @@ func startModel(ctx context.Context,name string,offline,verbose bool)(*LocalMode
  cmd:=exec.CommandContext(ctx,bin,serverArgs(id,port,token,offline,verbose)...)
  cmd.Stderr=os.Stderr
  if e=cmd.Start();e!=nil{return nil,e}
- m:=&LocalModel{url:url,key:token,client:&http.Client{Timeout:5*time.Minute,Transport:&http.Transport{},CheckRedirect:func(*http.Request,[]*http.Request)error{return http.ErrUseLastResponse}},cmd:cmd,done:make(chan error,1)}
+ m:=&LocalModel{name:name,url:url,key:token,client:&http.Client{Timeout:5*time.Minute,Transport:&http.Transport{},CheckRedirect:func(*http.Request,[]*http.Request)error{return http.ErrUseLastResponse}},cmd:cmd,done:make(chan error,1)}
  go func(){m.done<-cmd.Wait();close(m.done)}()
  startup,cancel:=context.WithTimeout(ctx,15*time.Minute);defer cancel()
  tick:=time.NewTicker(time.Second);defer tick.Stop()

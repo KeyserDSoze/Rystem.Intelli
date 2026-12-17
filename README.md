@@ -407,7 +407,7 @@ both commands at 0.0.11.
 After a verified run the local model writes a short answer from the observed output
 (what was done and the values you asked for), streamed word by word and labelled as
 model-written; it is never executed. Use `--no-summary` to skip it (one fewer model call).
-Dry runs and fixed recipes have no summary, because recipes start no model.
+Dry runs and fixed recipes have no summary, because recipes start no model. The default model nl2sh only translates requests into shell commands and cannot write one, so choose `lite`, `coder3` or `coder7` (`intelli setup lite`, or `--model lite`) to get summaries.
 
 `intelli --help` (also `rystem --help`) is generated from the real flag definitions and
 catalogs and describes every command, flag, mode, recipe, model, environment variable and the
