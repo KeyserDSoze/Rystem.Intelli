@@ -35,6 +35,11 @@ type Result struct {
 type Model interface {
  Propose(context.Context, string) (Proposal, error)
 }
+// Summarizer streams a plain-language answer chunk by chunk. A model may also
+// implement it; the text is only displayed and never executed.
+type Summarizer interface {
+	Summarize(ctx context.Context, prompt string, emit func(string)) error
+}
 type Executor interface {
  Run(context.Context, string) Result
 }

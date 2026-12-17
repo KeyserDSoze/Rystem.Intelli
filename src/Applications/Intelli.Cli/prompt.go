@@ -62,5 +62,11 @@ func trailingFlag(f *flag.FlagSet,args []string)string{
  }
  return ""
 }
+// streamSink prints streamed summary chunks with control characters made visible,
+// or returns nil when summaries are disabled.
+func streamSink(enabled bool)func(string){
+ if !enabled{return nil}
+ return func(s string){fmt.Print(safe(s))}
+}
 // programName is the invoked command name used in messages.
 func programName(arg0 string)string{if filepath.Base(arg0)==infrastructures.AliasName{return infrastructures.AliasName};return "intelli"}

@@ -404,6 +404,11 @@ update`, then `intelli update` again creates `rystem`), a fresh archive
 install and the standalone `get-intelli.sh --version v0.0.11` all provide
 both commands at 0.0.11.
 
+After a verified run the local model writes a short answer from the observed output
+(what was done and the values you asked for), streamed word by word and labelled as
+model-written; it is never executed. Use `--no-summary` to skip it (one fewer model call).
+Dry runs and fixed recipes have no summary, because recipes start no model.
+
 `intelli --help` (also `rystem --help`) is generated from the real flag definitions and
 catalogs and describes every command, flag, mode, recipe, model, environment variable and the
 safety model. The answers `s`/`si`/`sì` are no longer accepted; requests (goals) can still be

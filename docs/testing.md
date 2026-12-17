@@ -152,3 +152,18 @@ Post-release, as a non-root user against the published assets: v0.0.10
 `install.sh` created `rystem -> intelli`; `get-intelli.sh --version v0.0.11`
 from main installed 0.0.11, the alias and runtime b13335. Actual WSL, ARM64
 OpenChamber service and sandbox success remain uncertified.
+
+## Streamed summary (#25)
+
+Unit tests cover the stream parser (role-only deltas, keep-alives, DONE,
+malformed and oversized events, 4 KB output bound), the runtime request
+(`stream: true`, no JSON schema, bearer key), and the agent (summary only after
+a verified, executed run; never for dry runs, failures, declined runs or without
+a Stream sink; summary errors never fail the run; only the final attempt's
+bounded observations reach the prompt). `TestRealModelSummary` (opt-in, in the
+model acceptance workflow) requires several streamed chunks that contain the
+observed value. Local real-model check with lite (0.5B, b13335, non-root):
+chunks arrived about every 12 ms after a 0.4 s first token; the first prompt
+variant restated the goal in English, a worked example was copied verbatim, and
+the shipped rules-plus-trailing-instruction prompt answered Italian goals in
+Italian with the real values (kernel version, 466G/77G disk).

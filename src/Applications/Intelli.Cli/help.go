@@ -12,7 +12,7 @@ import (
 
 // goalFlags are the options of `intelli [flags] "goal"` and `intelli chat`.
 type goalFlags struct{
- sandbox,noHistory,details,offline,dry,steps,noRecipes,knowledge *bool
+ sandbox,noHistory,details,offline,dry,steps,noRecipes,knowledge,noSummary *bool
  session,web,docs,man,model *string
  attempts *int
 }
@@ -23,6 +23,7 @@ func defineGoalFlags(f *flag.FlagSet)goalFlags{
   sandbox:f.Bool("sandbox",false,"experimental: run in a bubblewrap sandbox with no host writes and no network (needs bubblewrap and a cached model)"),
   offline:f.Bool("offline",false,"use only the cached model and disable web and documentation research"),
   noRecipes:f.Bool("no-recipes",false,"skip the fixed recipes and always plan with the local model"),
+  noSummary:f.Bool("no-summary",false,"do not ask the model for a plain-language summary after a verified run (saves one model call)"),
   knowledge:f.Bool("knowledge",false,"add matching private notes (see knowledge) to the model context as untrusted evidence"),
   web:f.String("web","","search the web for this query before planning (asks approval; Brave if BRAVE_SEARCH_API_KEY is set, otherwise DuckDuckGo)"),
   docs:f.String("docs","","read one official documentation page (https URL on an allowed host) before planning; asks approval"),
@@ -72,6 +73,7 @@ func printHelp(w io.Writer,prog string,f *flag.FlagSet){
   arg:="";if _,isBool:=fl.Value.(interface{IsBoolFlag()bool});!isBool{arg=" VALUE"}
   p("  --%s%s\n      %s%s\n",fl.Name,arg,fl.Usage,def)
  }
+ p("\nANSWERS\n  After a verified run the local model writes a short plain-language answer from the observed output\n  (what was done, and the values you asked for). It is streamed as it is written, labelled as\n  model-written, never executed, and skipped with --dry-run, --no-summary and for fixed recipes (they\n  start no model). If it fails, the run result is unchanged.\n")
  p("\nCONFIRMATIONS\n  On a terminal every question shows [Y/n]: Enter accepts and n declines (y and yes also accept).\n  Anything typed before a question appears is discarded. Piped or scripted input shows [y/N] and\n  needs an explicit y or yes; an empty line or end of input declines.\n")
  p("\nEXAMPLES\n  %[1]s --dry-run \"Install Node.js and then show disk space\"\n  %[1]s --steps \"Diagnose why nginx is not starting\"\n  %[1]s --docs https://docs.docker.com/engine/install/ubuntu/ \"Install Docker Engine\"\n  %[1]s --man systemctl --steps \"Show failed services\"\n  %[1]s recipe --dry-run openchamber-service\n  %[1]s procedure add health disk memory && %[1]s procedure run health\n  %[1]s monitor --user --repair --count 3 my-app.service\n",prog)
  p("\nENVIRONMENT AND FILES\n  BRAVE_SEARCH_API_KEY   use Brave Search for --web and model searches (otherwise DuckDuckGo)\n  INTELLI_GITHUB_TOKEN   optional read-only token for update when GitHub rate-limits anonymous requests\n  XDG_STATE_HOME         private state: history, notes, procedures, sessions, managed files (default ~/.local/state/intelli)\n  XDG_CONFIG_HOME        selected model (default ~/.config/intelli/model)\n")

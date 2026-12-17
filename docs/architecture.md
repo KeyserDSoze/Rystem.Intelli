@@ -58,6 +58,14 @@ output. Generic monitor checks active state; one reviewed user-unit restart
 is restricted to loaded exact inactive/failed units. OpenChamber retains its
 managed ownership and application-readiness checks.
 
+## Streamed summary (#25)
+
+See ADR 0011. After a verified generic run, Business builds a bounded prompt
+from the final attempt's commands and outputs and, if the model implements the
+Summarizer port, streams the answer to the CLI, which prints it chunk by
+chunk. The result of the run never depends on it. Fixed recipes start no model
+and therefore have no summary.
+
 ## Command alias, confirmations and research (#20)
 
 See ADR 0010. `rystem` is a symlink to the same executable; Infrastructure

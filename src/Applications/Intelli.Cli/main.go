@@ -166,6 +166,7 @@ func run()error{
  args:=os.Args[1:];if chat{args=args[1:]}
  f:=flag.NewFlagSet(prog,flag.ContinueOnError);gf:=defineGoalFlags(f)
  sandbox,noHistory,details,session,offline,dry,steps,web,docsURL,man,attempts,noRecipes,modelChoice,knowledge:=gf.sandbox,gf.noHistory,gf.details,gf.session,gf.offline,gf.dry,gf.steps,gf.web,gf.docs,gf.man,gf.attempts,gf.noRecipes,gf.model,gf.knowledge
+ noSummary:=gf.noSummary
  f.Usage=func(){printHelp(os.Stderr,prog,f)}
  if !chat&&len(args)==1&&(args[0]=="help"||args[0]=="--help"||args[0]=="-h"){printHelp(os.Stdout,prog,f);return nil}
  if e:=f.Parse(args);e!=nil{return e}
@@ -210,7 +211,7 @@ func run()error{
    return infrastructures.Documentation(ctx,u)
   default:return "",fmt.Errorf("unknown research tool")
   }
- },Report:func(s string){fmt.Println(safe(s))},Approve:func(label,s string)bool{if safe(s)!=s {fmt.Println("Script contains unsafe control characters; refusing.");return false};return ask("Approve "+label+"?")},ConfirmGoal:ask}
+ },Report:func(s string){fmt.Println(safe(s))},Stream:streamSink(!*noSummary),Approve:func(label,s string)bool{if safe(s)!=s {fmt.Println("Script contains unsafe control characters; refusing.");return false};return ask("Approve "+label+"?")},ConfirmGoal:ask}
  runGoal:=func(goal,conversation string)error{
   if !*noRecipes&&!*sandbox&&!*knowledge&&*man==""&&*web==""&&*docsURL==""{
    if names:=business.RouteIntent(goal);len(names)>0{return runRecipes(names,goal,*dry,*steps,*noHistory,*details,*offline)}

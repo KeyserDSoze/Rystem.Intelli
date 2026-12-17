@@ -25,6 +25,8 @@ type Agent struct {
  Research func(context.Context,string,string)(string,error)
  Recipe func(context.Context,string)error
  Report func(string)
+ // Stream receives the streamed final summary; without it no summary is requested.
+ Stream func(string)
  Attempts int
  DryRun bool
  Guided bool
@@ -66,6 +68,7 @@ func (a Agent) Run(ctx context.Context,goal,research string) error{
  var failed *failure
  repairApproved:=false
  startedExecution:=false
+ ran:=[]observation{}
  for i:=0;i<a.Attempts;{
   if err:=ctx.Err();err!=nil{return err}
   system:=boundedHead(a.Inspector.Snapshot(ctx,goal),2400)
@@ -132,6 +135,7 @@ func (a Agent) Run(ctx context.Context,goal,research string) error{
   }
   startedExecution=true
   failed=nil;repairApproved=false
+  ran=ran[:0]
   for n,s:=range steps{
    label:=fmt.Sprintf("Step %d/%d",n+1,len(steps))
    if err:=ctx.Err();err!=nil{return err}
@@ -139,6 +143,7 @@ func (a Agent) Run(ctx context.Context,goal,research string) error{
    if (a.Guided||(a.ReviewRequired!=nil&&a.ReviewRequired(s.Script)))&&(a.Approve==nil||!a.Approve(label,s.Script)){return fmt.Errorf("execution declined; earlier steps may have changed the system")}
    if err:=ctx.Err();err!=nil{return err}
    r:=a.Executor.Run(ctx,s.Script)
+   ran=append(ran,observation{label,s.Script,r.Exit,r.Output})
    a.Report(fmt.Sprintf("Exit %d\n%s",r.Exit,r.Output))
    history=limit(history+fmt.Sprintf("\n%s [%s] exit %d: %s",label,boundedHead(s.Script,350),r.Exit,r.Output))
    if err:=ctx.Err();err!=nil{return err}
@@ -158,6 +163,7 @@ func (a Agent) Run(ctx context.Context,goal,research string) error{
   if v.Exit!=0{failed=&failure{"Verification",v};continue}
   if a.Guided&&!a.ConfirmGoal("Did verification demonstrate the requested goal?"){return fmt.Errorf("goal not confirmed; inspect results")}
   if a.Verified!=nil{a.Verified(len(p.Checks)>0)}
+  a.summarize(ctx,goal,ran,verificationText(p)+"\n"+v.Output)
   return nil
  }
  if failed!=nil{
