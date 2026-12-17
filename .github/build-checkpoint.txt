@@ -1,1 +1,1 @@
-v0.0.11 candidate: final prompt, excerpt ranking and update alias #20
+help completeness and English-only confirmations #25

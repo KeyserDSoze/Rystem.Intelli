@@ -21,7 +21,8 @@ printf 'yes\n' | "$i" knowledge add piped "$tmp/note"
 # Flags after the goal are rejected instead of silently becoming goal text.
 if "$i" --no-history "Show disk space" --dry-run 2> "$tmp/err"; then echo 'trailing flag ignored'; exit 1; fi
 grep -q 'must be placed before the goal' "$tmp/err"
-"$i" --help | grep -q 'Enter accepts'
+"$i" --help > "$tmp/help"
+grep -q 'Enter accepts' "$tmp/help"
 # An explicit documentation URL is validated before any prompt or model start.
 if "$i" --no-history --docs https://example.com/ "Install Docker" < /dev/null > "$tmp/docs" 2>&1; then echo 'foreign docs URL accepted'; exit 1; fi
 grep -q 'official documentation host' "$tmp/docs"

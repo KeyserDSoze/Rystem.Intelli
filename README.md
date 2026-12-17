@@ -148,7 +148,7 @@ The OpenSSL development package enables HTTPS support in current upstream builds
 intelli setup
 ```
 
-Choose `1` for NL2SH 1.5B (default), `2` for Qwen2.5-Coder 0.5B (lower-memory), `3` for Qwen2.5-Coder 3B or `4` for Qwen2.5-Coder 7B (larger experimental profiles). Press Enter to confirm (or type `y`/`s`; `n` declines). The first run downloads GGUF weights through llama.cpp and caches them locally. Full generic-agent quality acceptance remains open. The 4 GB RAM starting point applies to small models, not the larger profiles.
+Choose `1` for NL2SH 1.5B (default), `2` for Qwen2.5-Coder 0.5B (lower-memory), `3` for Qwen2.5-Coder 3B or `4` for Qwen2.5-Coder 7B (larger experimental profiles). Press Enter to confirm (`y` also works; `n` declines). The first run downloads GGUF weights through llama.cpp and caches them locally. Full generic-agent quality acceptance remains open. The 4 GB RAM starting point applies to small models, not the larger profiles.
 
 Start with a read-only diagnostic and a dry run (the --steps flag is available from v0.0.4):
 
@@ -159,7 +159,7 @@ intelli --dry-run "Show me the available disk space"
 intelli --steps "Show me the available disk space"
 ```
 
-In guided mode, review each exact execution and verification script, and press Enter (or `y`/`s`) to approve only if it matches the request; type `n` to decline. The final confirmation checks whether the observed result actually satisfies the goal. After this works, try a more involved request on a disposable test system:
+In guided mode, review each exact execution and verification script, and press Enter (or type `y`) to approve only if it matches the request; type `n` to decline. The final confirmation checks whether the observed result actually satisfies the goal. After this works, try a more involved request on a disposable test system:
 
 ```bash
 intelli --dry-run "Install Node.js and configure an OpenChamber service"
@@ -360,7 +360,7 @@ once they run v0.0.11 or later (the update from v0.0.10 itself is performed by
 the older updater, so run `intelli update` again or create the link manually).
 
 On an interactive terminal every confirmation shows `[Y/n]`: press Enter (or
-`y`, `yes`, `s`, `sì`) to accept and `n` to decline; an unclear answer is asked
+`y`, `yes`) to accept and `n` to decline; an unclear answer is asked
 again at most three times and then declines. Anything typed before a prompt
 appears is discarded, so a stray Enter pressed while the model is thinking
 cannot approve a command you have not seen. Piped or scripted input is
@@ -403,3 +403,8 @@ the published assets as a non-root user: upgrading from v0.0.10 (`intelli
 update`, then `intelli update` again creates `rystem`), a fresh archive
 install and the standalone `get-intelli.sh --version v0.0.11` all provide
 both commands at 0.0.11.
+
+`intelli --help` (also `rystem --help`) is generated from the real flag definitions and
+catalogs and describes every command, flag, mode, recipe, model, environment variable and the
+safety model. The answers `s`/`si`/`sì` are no longer accepted; requests (goals) can still be
+written in Italian.

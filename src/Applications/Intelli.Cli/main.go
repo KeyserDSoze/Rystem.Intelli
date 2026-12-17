@@ -164,7 +164,8 @@ func run()error{
  }
  chat:=len(os.Args)>1&&os.Args[1]=="chat"
  args:=os.Args[1:];if chat{args=args[1:]}
- f:=flag.NewFlagSet(prog,flag.ContinueOnError);sandbox:=f.Bool("sandbox",false,"isolated shell experiment (bubblewrap, no host writes/network)");noHistory:=f.Bool("no-history",false,"do not persist run metadata");details:=f.Bool("record-details",false,"store sensitive command details locally");session:=f.String("session","","persist named chat context locally");offline:=f.Bool("offline",false,"use cached model and disable external research");dry:=f.Bool("dry-run",false,"propose only");steps:=f.Bool("steps",false,"explain and approve each step and repair");web:=f.String("web","","explicit web search query (Brave or keyless)");docsURL:=f.String("docs","","read one official documentation HTTPS URL before planning");man:=f.String("man","","local manual name");attempts:=f.Int("attempts",3,"maximum attempts (1-5)");noRecipes:=f.Bool("no-recipes",false,"force generic model planning");modelChoice:=f.String("model","","override local model for this invocation");knowledge:=f.Bool("knowledge",false,"include matched private local notes in model context")
+ f:=flag.NewFlagSet(prog,flag.ContinueOnError);gf:=defineGoalFlags(f)
+ sandbox,noHistory,details,session,offline,dry,steps,web,docsURL,man,attempts,noRecipes,modelChoice,knowledge:=gf.sandbox,gf.noHistory,gf.details,gf.session,gf.offline,gf.dry,gf.steps,gf.web,gf.docs,gf.man,gf.attempts,gf.noRecipes,gf.model,gf.knowledge
  f.Usage=func(){printHelp(os.Stderr,prog,f)}
  if !chat&&len(args)==1&&(args[0]=="help"||args[0]=="--help"||args[0]=="-h"){printHelp(os.Stdout,prog,f);return nil}
  if e:=f.Parse(args);e!=nil{return e}

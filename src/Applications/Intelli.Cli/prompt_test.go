@@ -9,6 +9,8 @@ import (
  "strings"
  "testing"
  "time"
+ "github.com/KeyserDSoze/Rystem.Intelli/src/Business"
+ "github.com/KeyserDSoze/Rystem.Intelli/src/Infrastructures"
 )
 
 // typeAhead simulates a terminal: pending input was typed before the prompt,
@@ -22,9 +24,9 @@ func(t *typeAhead)Read(p []byte)(int,error){
 }
 func TestAnswer(t *testing.T){
  for _,tc:=range []struct{in string;terminal,yes,valid bool}{
-  {"\n",true,true,true},{"",true,true,true},{"Y",true,true,true},{" yes ",true,true,true},{"s",true,true,true},{"Sì",true,true,true},{"si",true,true,true},
+  {"\n",true,true,true},{"",true,true,true},{"Y",true,true,true},{" yes ",true,true,true},{"s",true,false,false},{"Sì",true,false,false},{"si",true,false,false},
   {"n",true,false,true},{"NO",true,false,true},{"maybe",true,false,false},
-  {"\n",false,false,true},{"y",false,true,true},{"yes",false,true,true},{"maybe",false,false,true},{"n",false,false,true},
+  {"\n",false,false,true},{"y",false,true,true},{"yes",false,true,true},{"s",false,false,true},{"maybe",false,false,true},{"n",false,false,true},
  }{if yes,valid:=answer(tc.in,tc.terminal);yes!=tc.yes||valid!=tc.valid{t.Errorf("%q terminal=%t: got %t,%t",tc.in,tc.terminal,yes,valid)}}
 }
 func TestConfirmTerminalDiscardsTypeAhead(t *testing.T){
@@ -41,7 +43,7 @@ func TestConfirmTerminalEnterAndBoundedReprompt(t *testing.T){
  }
 }
 func TestConfirmPipedInputNeedsExplicitYes(t *testing.T){
- for _,tc:=range []struct{input string;want bool}{{"\n",false},{"y\n",true},{"yes\n",true},{"s\n",true},{"maybe\ny\n",false},{"",false},{"y",false}}{
+ for _,tc:=range []struct{input string;want bool}{{"\n",false},{"y\n",true},{"yes\n",true},{"s\n",false},{"maybe\ny\n",false},{"",false},{"y",false}}{
   var out bytes.Buffer;discarded:=false
   p:=prompter{ctx:context.Background(),in:bufio.NewReader(strings.NewReader(tc.input)),out:&out,discard:func(){discarded=true}}
   if got:=p.confirm("Continue?");got!=tc.want||discarded||strings.Count(out.String(),"[y/N]")!=1{t.Errorf("%q: got %t discarded=%t %q",tc.input,got,discarded,out.String())}
@@ -60,9 +62,19 @@ func TestFlagsAfterGoalAreRejected(t *testing.T){
   {[]string{"show disk space using df -h /"},""},{[]string{"show","df","-h"},""},{[]string{"use","--","flag"},""},
  }{if got:=trailingFlag(f,tc.args);got!=tc.bad{t.Errorf("%v: got %q",tc.args,got)}}
 }
-func TestProgramNameAndHelp(t *testing.T){
+func TestProgramName(t *testing.T){
  for in,want:=range map[string]string{"/home/u/.local/bin/rystem":"rystem","intelli":"intelli","/tmp/intelli-test":"intelli","rystem":"rystem"}{if got:=programName(in);got!=want{t.Errorf("%s: %s",in,got)}}
- var b bytes.Buffer;f:=flag.NewFlagSet("rystem",flag.ContinueOnError);f.Bool("steps",false,"explain and approve each step")
- printHelp(&b,"rystem",f)
- for _,want:=range []string{"rystem [flags] \"goal\"","also available as intelli and rystem","Enter accepts","recipe","procedure","monitor","knowledge","models","benchmark","completion","-steps"}{if !strings.Contains(b.String(),want){t.Errorf("help misses %q:\n%s",want,b.String())}}
+}
+// The help is generated from the real flag set and catalogs, so it cannot drift.
+func TestHelpDescribesEverything(t *testing.T){
+ var b bytes.Buffer;f:=flag.NewFlagSet("rystem",flag.ContinueOnError);defineGoalFlags(f)
+ printHelp(&b,"rystem",f);out:=b.String()
+ f.VisitAll(func(fl *flag.Flag){if !strings.Contains(out,"--"+fl.Name)||!strings.Contains(out,fl.Usage){t.Errorf("flag --%s or its description is missing",fl.Name)}})
+ for _,want:=range []string{"rystem [flags] \"goal\"","also available as intelli and rystem","Enter accepts","COMMANDS","FLAGS","EXAMPLES","ENVIRONMENT",
+  "chat","setup","models","doctor","update","recipe","procedure","inspect","monitor","knowledge","history","file write","undo","benchmark","completion","--version",
+  "BRAVE_SEARCH_API_KEY","INTELLI_GITHUB_TOKEN","XDG_STATE_HOME","unsandboxed"}{if !strings.Contains(out,want){t.Errorf("help misses %q",want)}}
+ for _,name:=range business.RecipeNames(){if !strings.Contains(out,name){t.Errorf("help misses recipe %s",name)}}
+ for name:=range infrastructures.Models{if !strings.Contains(out,name){t.Errorf("help misses model %s",name)}}
+ if strings.Contains(out,"sì")||strings.Contains(out,"y/s"){t.Error("help documents the removed Italian answers")}
+ if len(strings.Split(out,"\n"))<60{t.Errorf("help is too short to be descriptive: %d lines",len(strings.Split(out,"\n")))}
 }

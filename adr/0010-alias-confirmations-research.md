@@ -10,7 +10,7 @@ executable; the update target remains the real executable. Messages use the
 invoked name; completion registers both names.
 
 Confirmations default to yes only on an interactive terminal: `[Y/n]`, where
-Enter, y/yes or s/si/sì accept, n/no decline, unclear replies are asked again
+Enter, y or yes accept (the Italian s/si/sì were removed), n/no decline, unclear replies are asked again
 at most three times and then decline. Pending terminal input is discarded
 before each confirmation, so keystrokes typed while a model was generating
 cannot approve a command that was not displayed yet. Non-interactive input

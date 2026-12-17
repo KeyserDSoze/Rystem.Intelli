@@ -14,7 +14,9 @@ bin="$HOME/.local/bin"
 bash "$tmp/archive/install.sh"
 test "$(readlink "$bin/rystem")" = intelli
 test "$("$bin/rystem" --version)" = "$("$bin/intelli" --version)"
-"$bin/rystem" --help | grep -q 'rystem \[flags\] "goal"'
+"$bin/rystem" --help > "$tmp/help"
+grep -q 'rystem \[flags\] "goal"' "$tmp/help"
+grep -q -- '--steps' "$tmp/help"
 "$bin/rystem" recipe list | grep -qx disk
 bash "$tmp/archive/install.sh"
 test "$(readlink "$bin/rystem")" = intelli
