@@ -27,6 +27,8 @@ type Agent struct {
  Report func(string)
  // Stream receives the streamed final summary; without it no summary is requested.
  Stream func(string)
+ // Pending signals that a summary is being prepared (true) and that it started or ended (false).
+ Pending func(bool)
  Attempts int
  DryRun bool
  Guided bool

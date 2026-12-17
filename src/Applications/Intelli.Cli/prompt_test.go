@@ -62,6 +62,12 @@ func TestFlagsAfterGoalAreRejected(t *testing.T){
   {[]string{"show disk space using df -h /"},""},{[]string{"show","df","-h"},""},{[]string{"use","--","flag"},""},
  }{if got:=trailingFlag(f,tc.args);got!=tc.bad{t.Errorf("%v: got %q",tc.args,got)}}
 }
+func TestPendingIndicator(t *testing.T){
+ var b bytes.Buffer;p:=pendingIndicator(&b,true);p(true);p(true);p(false);p(false)
+ if got:=b.String();got!="Writing the answer...\r\x1b[K"{t.Fatalf("%q",got)}
+ b.Reset();q:=pendingIndicator(&b,false);q(true);q(false)
+ if b.Len()!=0{t.Fatalf("indicator printed on a non-terminal: %q",b.String())}
+}
 func TestProgramName(t *testing.T){
  for in,want:=range map[string]string{"/home/u/.local/bin/rystem":"rystem","intelli":"intelli","/tmp/intelli-test":"intelli","rystem":"rystem"}{if got:=programName(in);got!=want{t.Errorf("%s: %s",in,got)}}
 }

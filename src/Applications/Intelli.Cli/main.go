@@ -211,7 +211,7 @@ func run()error{
    return infrastructures.Documentation(ctx,u)
   default:return "",fmt.Errorf("unknown research tool")
   }
- },Report:func(s string){fmt.Println(safe(s))},Stream:streamSink(!*noSummary),Approve:func(label,s string)bool{if safe(s)!=s {fmt.Println("Script contains unsafe control characters; refusing.");return false};return ask("Approve "+label+"?")},ConfirmGoal:ask}
+ },Report:func(s string){fmt.Println(safe(s))},Stream:streamSink(!*noSummary),Pending:pendingIndicator(os.Stdout,infrastructures.IsTerminal(os.Stdout)),Approve:func(label,s string)bool{if safe(s)!=s {fmt.Println("Script contains unsafe control characters; refusing.");return false};return ask("Approve "+label+"?")},ConfirmGoal:ask}
  runGoal:=func(goal,conversation string)error{
   if !*noRecipes&&!*sandbox&&!*knowledge&&*man==""&&*web==""&&*docsURL==""{
    if names:=business.RouteIntent(goal);len(names)>0{return runRecipes(names,goal,*dry,*steps,*noHistory,*details,*offline)}

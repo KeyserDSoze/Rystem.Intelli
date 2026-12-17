@@ -68,5 +68,14 @@ func streamSink(enabled bool)func(string){
  if !enabled{return nil}
  return func(s string){fmt.Print(safe(s))}
 }
+// pendingIndicator shows "Writing the answer..." on a terminal until the summary
+// starts or ends; it prints nothing for pipes and scripts.
+func pendingIndicator(w io.Writer,terminal bool)func(bool){
+ shown:=false
+ return func(on bool){
+  if !terminal{return}
+  if on&&!shown{shown=true;fmt.Fprint(w,"Writing the answer...")}else if !on&&shown{shown=false;fmt.Fprint(w,"\r\x1b[K")}
+ }
+}
 // programName is the invoked command name used in messages.
 func programName(arg0 string)string{if filepath.Base(arg0)==infrastructures.AliasName{return infrastructures.AliasName};return "intelli"}

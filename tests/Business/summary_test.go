@@ -16,6 +16,23 @@ func(m *summaryModel)Summarize(_ context.Context,prompt string,emit func(string)
  for _,c:=range m.chunks{emit(c)}
  return m.err
 }
+type capableModel struct{*summaryModel;can bool}
+func(m capableModel)CanSummarize()bool{return m.can}
+func TestSummaryPendingIndicatorEndsBeforeFirstChunk(t *testing.T){
+ for _,kind:=range []string{"ok","error","unsupported"}{t.Run(kind,func(t *testing.T){
+  sm:=&summaryModel{sequenceModel:&sequenceModel{plans:[]domains.Proposal{plan("first")}},chunks:[]string{"answer"}}
+  if kind=="error"{sm.chunks=nil;sm.err=fmt.Errorf("boom")}
+  events:=[]string{};var out strings.Builder;reports:=[]string{}
+  a:=summaryAgent(capableModel{sm,kind!="unsupported"},&sequenceExecutor{},&out,&reports)
+  a.Pending=func(on bool){events=append(events,fmt.Sprint("pending=",on))}
+  a.Stream=func(s string){events=append(events,"chunk:"+s)}
+  if e:=a.Run(context.Background(),"goal","");e!=nil{t.Fatal(e)}
+  got:=strings.Join(events,",")
+  want:=map[string]string{"ok":"pending=true,pending=false,chunk:answer,chunk:\n","error":"pending=true,pending=false","unsupported":""}[kind]
+  if got!=want{t.Fatalf("%s: got %q want %q",kind,got,want)}
+  if kind=="unsupported"&&len(sm.prompts2)!=0{t.Fatal("unsupported model was asked")}
+ })}
+}
 func summaryAgent(m domains.Model,r domains.Executor,out *strings.Builder,reports *[]string)business.Agent{
  return business.Agent{Inspector:fixedInspector{},Model:m,Executor:r,Attempts:2,Report:func(s string){*reports=append(*reports,s)},Stream:func(s string){out.WriteString(s)}}
 }

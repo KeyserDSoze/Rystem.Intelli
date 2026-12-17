@@ -19,6 +19,8 @@ const maxStreamEvent=1<<20
 // SummaryCapable reports whether a profile writes prose. nl2sh is fine-tuned to
 // answer every prompt with a shell command, so its "summary" would be a command.
 func SummaryCapable(name string)bool{return name!="nl2sh"}
+// CanSummarize lets callers skip a model that only writes shell commands.
+func(m *LocalModel)CanSummarize()bool{return SummaryCapable(m.name)}
 func(m *LocalModel)Summarize(ctx context.Context,prompt string,emit func(string))error{
  if !SummaryCapable(m.name){return domains.ErrSummaryUnsupported}
  body,_:=json.Marshal(map[string]any{"messages":[]map[string]string{{"role":"user","content":prompt}},"temperature":0.1,"max_tokens":350,"stream":true})

@@ -1,1 +1,1 @@
-summary: nl2sh excluded, lazy header #25
+summary waiting indicator #25
