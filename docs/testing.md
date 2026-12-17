@@ -168,3 +168,12 @@ chunks arrived about every 12 ms after a 0.4 s first token; the first prompt
 variant restated the goal in English, a worked example was copied verbatim, and
 the shipped rules-plus-trailing-instruction prompt answered Italian goals in
 Italian with the real values (kernel version, 466G/77G disk).
+
+Published [v0.0.12](https://github.com/KeyserDSoze/Rystem.Intelli/releases/tag/v0.0.12) at `4753bb9`
+(experimental): release 50115299415 green (vet, tests, all smokes, real updater, both architectures);
+model acceptance on the same commit green for nl2sh and lite (including `TestRealModelSummary`: several
+streamed chunks for lite, `ErrSummaryUnsupported` for nl2sh). Post-release on the published binaries:
+update from v0.0.11 -> 0.0.12 with `rystem` created in the same run; from v0.0.10 -> 0.0.12, `rystem`
+after a second update; the 124-line help includes ANSWERS and `--no-summary`. The full four-profile
+benchmark and the integration workflow were not re-run for v0.0.12 (they are not release gates; the
+last recorded results are from v0.0.11).
