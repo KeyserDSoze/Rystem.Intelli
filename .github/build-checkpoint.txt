@@ -1,1 +1,1 @@
-summary waiting indicator #25
+fix help quoting for waiting indicator #25
