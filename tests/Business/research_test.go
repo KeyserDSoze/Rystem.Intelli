@@ -32,6 +32,25 @@ func TestExcerptWithoutMatchesKeepsHead(t *testing.T){
  got:=business.Excerpt(docPage("unrelated"),"zzzz qqqq",300)
  if !strings.Contains(got,"Menu item 0 of")||len(got)>300{t.Fatalf("%q",got)}
 }
+// "installation" must match "install"; only the goal term distinguishes these command blocks.
+func TestExcerptMatchesEnglishInflections(t *testing.T){
+ blocks:=[]string{"Documentation source: https://docs.docker.com/engine/install/ubuntu/"}
+ for i:=0;i<20;i++{blocks=append(blocks,fmt.Sprintf("```\n$ sudo docker run hello-world-%d\n```",i))}
+ blocks=append(blocks,"```\n$ sudo apt install docker-ce docker-ce-cli containerd.io\n```")
+ got:=business.Excerpt(strings.Join(blocks,"\n\n"),"plan the Docker Engine installation",150)
+ if !strings.Contains(got,"apt install docker-ce"){t.Fatalf("%q",got)}
+}
+// Topic commands outrank prose about documentation or removal: request words such as
+// "read the official documentation" are not topic terms and "uninstall" is not "install".
+func TestExcerptPrefersTopicCommands(t *testing.T){
+ blocks:=[]string{"Documentation source: https://docs.docker.com/engine/install/ubuntu/",
+  "Read official documentation.",
+  "Uninstall unofficial Docker Engine on Ubuntu."}
+ for i:=0;i<10;i++{blocks=append(blocks,fmt.Sprintf("Unrelated paragraph %d about networking.",i))}
+ blocks=append(blocks,"```console\n$ sudo apt install docker-ce docker-ce-cli containerd.io\n```")
+ got:=business.Excerpt(strings.Join(blocks,"\n\n"),"Read the official Docker documentation and plan the Docker Engine installation on Ubuntu",165)
+ if !strings.Contains(got,"apt install docker-ce"){t.Fatalf("%q",got)}
+}
 func TestExcerptShortTextUnchangedAndUTF8Bounded(t *testing.T){
  if got:=business.Excerpt("Local man ls\n\nList files","list",500);got!="Local man ls\n\nList files"{t.Fatal(got)}
  long:="Fonte: documentazione\n\n"+strings.Repeat("è servizio ",400)
@@ -60,15 +79,16 @@ func TestPromptListsDocumentationHostsAndReportsResearchFailure(t *testing.T){
  m:=&sequenceModel{plans:[]domains.Proposal{{Tool:"docs",Query:"https://example.com/"},plan("true")}};reports:=[]string{}
  a:=business.Agent{Inspector:fixedInspector{},Model:m,Attempts:1,DryRun:true,Report:func(s string){reports=append(reports,s)},Research:func(context.Context,string,string)(string,error){return "",fmt.Errorf("documentation host is not allowlisted")}}
  if e:=a.Run(context.Background(),"goal","");e!=nil{t.Fatal(e)}
- // The default prompt stays short for small models; the full list accompanies explicit documentation requests.
- if !strings.Contains(m.prompts[0],"official documentation site such as docs.docker.com")||strings.Contains(m.prompts[0],"docs.openchamber.dev"){t.Fatal("unexpected documentation host hint")}
+ // The default prompt keeps the v0.0.10 tool line: a documentation hint there
+ // halved nl2sh benchmark scores. Hosts accompany explicit documentation requests.
+ if strings.Contains(m.prompts[0],"docs.docker.com")||!strings.Contains(m.prompts[0],"inspect query is services, processes, ports, containers or disks), query,"){t.Fatal("default prompt changed")}
  if !strings.Contains(strings.Join(reports,"\n"),"Research failed: documentation host is not allowlisted"){t.Fatal(reports)}
  if !strings.Contains(m.prompts[1],"Research failed"){t.Fatal("failure not fed back")}
  for _,mode:=range []string{"offline","sandbox"}{
   m:=&sequenceModel{plans:[]domains.Proposal{plan("true")}}
   a:=business.Agent{Inspector:fixedInspector{},Model:m,Attempts:1,DryRun:true,Offline:mode=="offline",Sandbox:mode=="sandbox",Report:func(string){}}
-  if e:=a.Run(context.Background(),"goal","");e!=nil{t.Fatal(e)}
-  if strings.Contains(m.prompts[0],"docs.openchamber.dev")||!strings.Contains(m.prompts[0],"web and docs are unavailable"){t.Fatalf("%s prompt offers unavailable documentation fetches",mode)}
+  if e:=a.Run(context.Background(),"Read the Docker documentation and install it","");e!=nil{t.Fatal(e)}
+  if strings.Contains(m.prompts[0],"docs.openchamber.dev"){t.Fatalf("%s prompt offers unavailable documentation fetches",mode)}
  }
 }
 // Local models rarely request research on their own; an explicit request for documentation asks them to.

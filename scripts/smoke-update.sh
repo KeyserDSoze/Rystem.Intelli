@@ -13,10 +13,15 @@ check="$("$tmp/intelli" update --check)"
 printf '%s\n' "$check"
 grep -q 'Update available' <<< "$check"
 [[ "$(sha256sum "$tmp/intelli")" == "$before" ]]
+# --check is read-only: no rystem alias yet.
+[[ ! -e "$tmp/rystem" && ! -L "$tmp/rystem" ]]
 output="$("$tmp/intelli" update)"
 printf '%s\n' "$output"
 expected="$(sed -n 's/^Latest published version: //p' <<< "$output")"
 [[ "$expected" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
 [[ "$("$tmp/intelli" --version)" == "$expected" ]]
+# The updating binary links rystem to the replaced executable.
+[[ "$(readlink "$tmp/rystem")" == intelli ]]
+[[ "$("$tmp/rystem" --version)" == "$expected" ]]
 [[ "$(cat "$XDG_CONFIG_HOME/intelli/model")" == lite ]]
 [[ ! -e "$tmp/intelli.update.lock" ]]

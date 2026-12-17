@@ -74,9 +74,11 @@ text content types only), converts HTML with a linear tokenizer (quoted
 attributes, raw-text elements, dropped navigation/scripts/templates/hidden
 regions, main/article preference, fenced code lines) and captures manuals and
 diagnostics from the head. Business owns the host allowlist and selects
-goal-relevant blocks: rare goal terms weigh more, Italian request words map to
-English documentation vocabulary, fenced code stays whole, the source block is
-always first and omissions are marked. Each research result is at most 1500
+goal-relevant blocks: terms match word prefixes (install, installation; not
+uninstall), rare terms weigh more, Italian request words map to English
+documentation vocabulary, words about the request itself ("read the official
+documentation") are ignored, relevant command blocks rank first, fenced code
+stays whole, the source block is always first and omissions are marked. Each research result is at most 1500
 bytes and the prompt keeps the newest results within 3000 bytes. Agent model
 runtimes log errors only.
 
@@ -87,4 +89,5 @@ query, verification_explanation, verify. This is the previously evaluated
 alphabetical order with `query` moved after `tool`, so research and recipe
 requests can carry their query. Explicit documentation requests in a goal add
 a research-first instruction with the full host list until research exists;
-other prompts name example hosts only.
+otherwise the prompt text is unchanged from v0.0.10, because extra hints
+measurably changed small-model plans.

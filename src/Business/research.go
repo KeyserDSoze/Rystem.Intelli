@@ -42,6 +42,8 @@ var researchStopwords=map[string]bool{
  "from":true,"into":true,"that":true,"this":true,"what":true,"can":true,"you":true,"want":true,"need":true,"only":true,"also":true,"all":true,"any":true,"are":true,"not":true,
  "per":true,"con":true,"una":true,"uno":true,"che":true,"del":true,"della":true,"dello":true,"delle":true,"dei":true,"sul":true,"sulla":true,"come":true,"servirebbe":true,
  "vorrei":true,"puoi":true,"mostrami":true,"fammi":true,"poi":true,"anche":true,"solo":true,"tutto":true,"tutti":true,"nel":true,"nella":true,"alla":true,"alle":true,"gli":true,
+ // Words about the request itself, not its topic.
+ "read":true,"official":true,"document":true,"docs":true,"plan":true,"guide":true,"consult":true,"leggi":true,"consulta":true,"documentazione":true,"ufficiale":true,"guida":true,"pianifica":true,
 }
 var commandStarts=[]string{"$ ","sudo ","apt ","apt-get ","dnf ","yum ","pacman ","apk ","zypper ","npm ","npx ","curl ","wget ","systemctl ","docker ","podman ","snap ","pip ","git ","tar "}
 // documentationRequest matches goals that explicitly ask to consult documentation
@@ -52,6 +54,8 @@ func researchTerms(goal string)[]string{
  seen:=map[string]bool{};out:=[]string{}
  for _,w:=range strings.FieldsFunc(strings.ToLower(goal),func(r rune)bool{return !unicode.IsLetter(r)&&!unicode.IsDigit(r)}){
   if t,ok:=researchSynonyms[w];ok{w=t}
+  // Common English inflections match their stem: installation, installing -> install.
+  for _,suffix:=range []string{"ation","ing"}{if len(w)>len(suffix)+3&&strings.HasSuffix(w,suffix){w=strings.TrimSuffix(w,suffix);break}}
   if len(w)<3||researchStopwords[w]||seen[w]{continue}
   seen[w]=true;out=append(out,w)
  }
@@ -83,9 +87,19 @@ func splitBlocks(text string)[]string{
  }
  return blocks
 }
-func contains(block string,words map[string]bool,term string)bool{
- if len(term)>=4{return strings.Contains(block,term)}
- return words[term]
+// matchesTerm matches whole words, or word prefixes for terms of four or more
+// letters (install: installing, installation; not uninstall).
+func matchesTerm(words map[string]bool,term string)bool{
+ if len(term)<4{return words[term]}
+ for w:=range words{if strings.HasPrefix(w,term){return true}}
+ return false
+}
+func isCode(lower string)bool{
+ for _,line:=range strings.Split(lower,"\n"){
+  line=strings.TrimSpace(line);if strings.HasPrefix(line,"```"){return true}
+  for _,c:=range commandStarts{if strings.HasPrefix(line,c){return true}}
+ }
+ return false
 }
 func wordSet(lower string)map[string]bool{
  out:=map[string]bool{};for _,w:=range strings.FieldsFunc(lower,func(r rune)bool{return !unicode.IsLetter(r)&&!unicode.IsDigit(r)}){out[w]=true};return out
@@ -104,12 +118,13 @@ func Excerpt(text,goal string,budget int)string{
  for i,b:=range rest{lower[i]=strings.ToLower(b);words[i]=wordSet(lower[i])}
  // Rare terms identify the requested content better than common ones.
  weight:=map[string]float64{}
- for _,t:=range terms{df:=0;for i:=range rest{if contains(lower[i],words[i],t){df++}};if df>0{weight[t]=1+math.Log(float64(len(rest))/float64(df))}}
+ for _,t:=range terms{df:=0;for i:=range rest{if matchesTerm(words[i],t){df++}};if df>0{weight[t]=1+math.Log(float64(len(rest))/float64(df))}}
  type candidate struct{index int;score float64}
  candidates:=[]candidate{}
  for i:=range rest{
-  score:=0.0;for _,t:=range terms{if w,ok:=weight[t];ok&&contains(lower[i],words[i],t){score+=w}}
-  if score>0{for _,line:=range strings.Split(lower[i],"\n"){line=strings.TrimSpace(line);for _,c:=range commandStarts{if strings.HasPrefix(line,c){score+=0.5;break}}}}
+  score:=0.0;for _,t:=range terms{if w,ok:=weight[t];ok&&matchesTerm(words[i],t){score+=w}}
+  // An administration plan needs commands: relevant code outranks prose.
+  if score>0&&isCode(lower[i]){score*=2}
   candidates=append(candidates,candidate{i,score})
  }
  relevant:=false;for _,c:=range candidates{if c.score>0{relevant=true;break}}

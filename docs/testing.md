@@ -78,7 +78,10 @@ replaces a dangling Intelli runtime link and refuses a foreign one, without
 downloads) and `scripts/smoke-prompts.sh` (piped empty line and EOF decline,
 `yes` accepts, trailing flags are rejected, and under a real pseudo-terminal
 via `script` Enter accepts while an Enter typed before the prompt is
-discarded). Both must run as a non-root user. Unit tests cover answer parsing,
+discarded). Both must run as a non-root user. The release gate's
+`smoke-update.sh` additionally asserts that `update --check` creates no alias
+and that a real `update` from a published release links `rystem` to the
+replaced executable (verified locally against v0.0.10). Unit tests cover answer parsing,
 bounded re-prompts, cancellation, type-ahead ordering, alias safety, HTML
 extraction on hostile/malformed fixtures, redirect and content-type policy,
 Markdown, keyless Lite fallback, snippets, excerpts and research provenance.
@@ -105,12 +108,23 @@ documented `docker.asc` key, deb822 `docker.sources` repository and
 `docker-ce` packages with typed service checks. `TestProposalSchemaPropertyOrder`
 and `TestDocumentationRequestAsksForResearchFirst` guard both changes.
 
-Schema-order regression check (local dry-run `intelli benchmark --offline
---complex`, nothing executed): a broader reorder (tool first, steps before
-checks, verify before its explanation) scored lite 1/4 and coder3 0/4 against
-3/4 and 3/4 for v0.0.10 and was rejected. The shipped change only moves
-`query` after `tool`; with `--repeat 3` it matches v0.0.10 exactly: lite 9/12
-in both (the complex OpenChamber case fails every round, #15) and coder3 10/12
-in both (misses alternate between `uname -r` and the complex case). Earlier
-single runs differed by one case because each prompt embeds a live machine
-snapshot. nl2sh and coder7 are measured by the Model benchmark workflow.
+Schema-order and prompt regression checks (local dry-run `intelli benchmark
+--offline --complex`, nothing executed; each prompt embeds a live machine
+snapshot, so single runs vary by about one case):
+- A broader reorder (tool first, steps before checks, verify before its
+  explanation) scored lite 1/4 and coder3 0/4 against 3/4 and 3/4 for v0.0.10
+  and was rejected.
+- Naming example documentation hosts in every prompt halved nl2sh with
+  `--repeat 3` (3/12 against 6/12 for v0.0.10; old schema plus hint 1/12; CI
+  run 50028045852 also showed nl2sh 2/8), while lite (9/12) and coder3 (10/12)
+  matched v0.0.10. The hint was removed: default prompts are byte-identical to
+  v0.0.10 and only `query` moved after `tool`.
+- Final local check: nl2sh 5/12 with `--repeat 3` (v0.0.10 6/12; misses move
+  between rounds), lite 3/4 and coder3 3/4. With an explicit documentation
+  request, coder3 still fetched the official Docker page and planned from it.
+
+Excerpt ranking uses word-prefix matching (install matches installation, not
+uninstall), ignores request words such as "read the official documentation",
+and doubles relevant command blocks; the Docker excerpt now contains the
+documented key/repository setup and the docker-ce install command instead of
+navigation.

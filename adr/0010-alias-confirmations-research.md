@@ -28,8 +28,7 @@ main/article content and code lines and drops scripts, templates, navigation,
 forms and hidden elements. Business selects goal-relevant excerpts (with
 Italian request terms mapped to English) that always keep the source line,
 and bounds research per entry and per prompt instead of truncating the tail.
-The prompt lists fetchable hosts; search results include snippets and mark
-fetchable official links. Keyless search may retry the same approved query
+Search results include snippets and mark fetchable official links. Keyless search may retry the same approved query
 once on DuckDuckGo Lite when the HTML endpoint throttles; no other provider is
 contacted. Research text remains untrusted, possibly incomplete evidence.
 Agent runs start llama.cpp with errors-only logging; setup stays verbose.
@@ -45,8 +44,10 @@ before its explanation, tool first) was measured and rejected: dry-run
 benchmark scores fell from 3/4 to 1/4 (lite) and 0/4 (coder3) because the
 models write an explanation before the content it explains. Typed checks
 therefore still have to precede steps; changing that needs its own benchmark.
-The default prompt names example documentation hosts; the full list is given
-when a goal explicitly asks to consult documentation (English or Italian) and
-research is available, together with an instruction to request `docs` or
-`web` before planning, and in the refusal message for other hosts. `--docs URL`
+The default prompt keeps the v0.0.10 text: naming example documentation
+hosts there halved nl2sh scores (local `--repeat 3`: 3/12 against 6/12; the
+v0.0.10 text with the schema fix scored 5/12). The full host list is given
+only when a goal explicitly asks to consult documentation (English or
+Italian) and research is available, together with an instruction to request
+`docs` or `web` before planning, and in the refusal message for other hosts. `--docs URL`
 reads one validated official page with exact approval, like `--man` and `--web`.

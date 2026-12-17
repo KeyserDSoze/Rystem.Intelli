@@ -381,10 +381,17 @@ learn.microsoft.com, docs.npmjs.com, systemd.io, docs.podman.io, nginx.org,
 httpd.apache.org, caddyserver.com, www.postgresql.org, dev.mysql.com,
 redis.io, docs.python.org, go.dev, git-scm.com, snapcraft.io and
 docs.flatpak.org. `--docs URL` reads one official page (validated before
-the approval prompt) and shows the excerpt the model receives. When a goal
-explicitly asks to consult documentation ("documentation", "docs",
-"documentazione", "official guide", "guida ufficiale"...), the model is asked
-to request research before planning; declining that research stops the run. Local `man` research keeps the beginning of the page and the
-relevant sections instead of its footer. Agent runs print one status line
-while the local model starts instead of llama.cpp request logs; `setup` still
-shows the runtime output. Live research evidence is recorded in #23.
+the approval prompt) and shows the excerpt the model receives.
+
+Local models rarely decide to research on their own. For reliable grounding,
+pass `--docs URL` or `--web QUERY`, or ask explicitly: when a goal asks to
+consult documentation ("documentation", "docs", "documentazione", "official
+guide", "guida ufficiale"...), the model is asked to request research first,
+and declining that research stops the run. Other prompts are unchanged from
+v0.0.10, because extra hints measurably changed small-model plans. Rejected
+model requests (for example a research request without a URL) are now shown
+instead of silently using up attempts. Local `man` research keeps the
+beginning of the page and the relevant sections instead of its footer. Agent
+runs print one status line while the local model starts instead of llama.cpp
+request logs; `setup` still shows the runtime output. Research evidence is
+recorded in #23.
