@@ -1,1 +1,1 @@
-Publish candidate v0.0.10 after green build and generic service acceptance (#19)
+Publish v0.0.11 candidate after green build, model acceptance and benchmark (#20)
