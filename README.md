@@ -351,6 +351,7 @@ structural dry-run checks, not verified installations. See #15 and #19.
 rystem --help
 rystem --steps "Mostrami lo spazio disponibile sul disco"
 rystem --dry-run --web "Install Docker Engine on Ubuntu official documentation" "Install Docker Engine on Ubuntu"
+rystem --dry-run --docs https://docs.docker.com/engine/install/ubuntu/ "Install Docker Engine on Ubuntu"
 ```
 
 `rystem` and `intelli` are the same executable (see ADR 0010). New installs get
@@ -372,12 +373,18 @@ allowlist (for example `docs.openchamber.dev/install` -> `/install/`), prefer
 Markdown when a site offers it, and extract main content and code blocks from
 HTML instead of navigation or scripts. The model receives goal-relevant
 excerpts (Italian goals are matched against English documentation terms) with
-the source URL kept, and is told which hosts it may fetch. Allowed hosts
+the source URL kept. A response-schema ordering bug that silently dropped the
+URL from every model research request (`{"tool":"docs"}` without `query`) is
+fixed, so the model can now actually ask for a page. Allowed hosts
 include the previous list plus ubuntu.com, wiki.ubuntu.com, wiki.debian.org,
 learn.microsoft.com, docs.npmjs.com, systemd.io, docs.podman.io, nginx.org,
 httpd.apache.org, caddyserver.com, www.postgresql.org, dev.mysql.com,
 redis.io, docs.python.org, go.dev, git-scm.com, snapcraft.io and
-docs.flatpak.org. Local `man` research keeps the beginning of the page and the
+docs.flatpak.org. `--docs URL` reads one official page (validated before
+the approval prompt) and shows the excerpt the model receives. When a goal
+explicitly asks to consult documentation ("documentation", "docs",
+"documentazione", "official guide", "guida ufficiale"...), the model is asked
+to request research before planning; declining that research stops the run. Local `man` research keeps the beginning of the page and the
 relevant sections instead of its footer. Agent runs print one status line
 while the local model starts instead of llama.cpp request logs; `setup` still
 shows the runtime output. Live research evidence is recorded in #23.

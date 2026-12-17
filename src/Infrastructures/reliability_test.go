@@ -35,6 +35,16 @@ func TestRealShell(t *testing.T){
  if r:=s.Run(ctx,"if");r.Exit!=2{t.Fatal("syntax error lost",r)}
  if r:=s.Run(ctx,"sleep 20 & wait");r.Exit!=124{t.Fatal("timeout lost",r)}
 }
+// llama.cpp only accepts schema properties in declaration order. Plan keys keep
+// the order the models were evaluated with (explanations before the content
+// they explain); a research or recipe request names its tool before the query.
+func TestProposalSchemaPropertyOrder(t *testing.T){
+ b,e:=json.Marshal(proposalSchema());if e!=nil{t.Fatal(e)};s:=string(b);last:=-1
+ for _,k:=range []string{`"checks":`,`"error_explanation":`,`"steps":`,`"tool":`,`"query":`,`"verification_explanation":`,`"verify":`}{
+  i:=strings.Index(s,k);if i<0||strings.LastIndex(s,k)!=i||i<last{t.Fatalf("property %s out of order in %s",k,s)};last=i
+ }
+ if !strings.Contains(s,`"properties":{"explanation":{"type":"string"},"script":{"type":"string"}}`){t.Fatalf("step property order changed: %s",s)}
+}
 // Agent runs keep runtime errors but hide per-request llama.cpp logs; setup stays verbose.
 func TestRuntimeArgumentsVerbosity(t *testing.T){
  quiet:=strings.Join(serverArgs("m:Q4",1234,"k",true,false)," ");verbose:=strings.Join(serverArgs("m:Q4",1234,"k",false,true)," ")

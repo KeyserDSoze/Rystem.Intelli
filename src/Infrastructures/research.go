@@ -81,7 +81,7 @@ func formatBrave(body io.Reader)(string,error){
 func officialURL(raw string)(*url.URL,error){
  u,e:=url.Parse(strings.TrimSpace(raw))
  if e!=nil||u.Scheme!="https"||u.User!=nil||!business.OfficialDocumentationHost(strings.ToLower(u.Hostname()))||(u.Port()!=""&&u.Port()!="443"){
-  return nil,fmt.Errorf("documentation URL must use https on an official documentation host")
+  return nil,fmt.Errorf("documentation URL must use https on an official documentation host: %s",strings.Join(business.DocumentationHosts(),", "))
  }
  u.Host=strings.ToLower(u.Hostname());u.Fragment="";u.RawFragment=""
  return u,nil

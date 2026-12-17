@@ -90,3 +90,27 @@ excerpts for the expected facts, then runs one real keyless search. Providers
 can throttle or change markup; failures there are evidence, not release gates.
 Real-model research acceptance remains manual (#23): record model, goal,
 approvals and whether the model requested `docs`/`web` itself.
+
+Real-model research verification (local, 2026-12-17, non-root, Ubuntu 26.04,
+llama.cpp b13335, dry-run only): `lite` and `coder3` planned "Read the
+official Docker documentation and plan the Docker Engine installation on
+Ubuntu" without requesting research. Raw proposals showed `{"tool":"docs"}`
+without a query; a direct runtime probe confirmed the cause: with the
+alphabetical schema the 3B model returned `{"tool":"docs"}` even when told the
+URL, and `{"tool":"docs","query":"https://docs.docker.com/..."}` once `tool`
+preceded `query`. After the ordered schema and the documentation-request
+instruction, coder3 requested the official Docker URL itself, the fetched
+Markdown excerpt (1456 bytes) reached the prompt, and the plan followed the
+documented `docker.asc` key, deb822 `docker.sources` repository and
+`docker-ce` packages with typed service checks. `TestProposalSchemaPropertyOrder`
+and `TestDocumentationRequestAsksForResearchFirst` guard both changes.
+
+Schema-order regression check (local dry-run `intelli benchmark --offline
+--complex`, nothing executed): a broader reorder (tool first, steps before
+checks, verify before its explanation) scored lite 1/4 and coder3 0/4 against
+3/4 and 3/4 for v0.0.10 and was rejected. The shipped change only moves
+`query` after `tool`; with `--repeat 3` it matches v0.0.10 exactly: lite 9/12
+in both (the complex OpenChamber case fails every round, #15) and coder3 10/12
+in both (misses alternate between `uname -r` and the complex case). Earlier
+single runs differed by one case because each prompt embeds a live machine
+snapshot. nl2sh and coder7 are measured by the Model benchmark workflow.

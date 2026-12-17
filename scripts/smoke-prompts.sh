@@ -22,6 +22,12 @@ printf 'yes\n' | "$i" knowledge add piped "$tmp/note"
 if "$i" --no-history "Show disk space" --dry-run 2> "$tmp/err"; then echo 'trailing flag ignored'; exit 1; fi
 grep -q 'must be placed before the goal' "$tmp/err"
 "$i" --help | grep -q 'Enter accepts'
+# An explicit documentation URL is validated before any prompt or model start.
+if "$i" --no-history --docs https://example.com/ "Install Docker" < /dev/null > "$tmp/docs" 2>&1; then echo 'foreign docs URL accepted'; exit 1; fi
+grep -q 'official documentation host' "$tmp/docs"
+if grep -q 'Fetch this' "$tmp/docs"; then echo 'asked to approve a refused URL'; exit 1; fi
+if "$i" --no-history --offline --docs https://docs.docker.com/ "Install Docker" 2> "$tmp/offline"; then exit 1; fi
+grep -q 'disallows external research' "$tmp/offline"
 
 # Pseudo-terminal: Enter typed after the prompt accepts. Input stays open briefly
 # after the last answer so script(1) never forwards EOF before the program exits.

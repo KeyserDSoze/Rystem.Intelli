@@ -2,6 +2,7 @@ package business
 
 import (
  "math"
+ "regexp"
  "sort"
  "strings"
  "unicode"
@@ -43,6 +44,9 @@ var researchStopwords=map[string]bool{
  "vorrei":true,"puoi":true,"mostrami":true,"fammi":true,"poi":true,"anche":true,"solo":true,"tutto":true,"tutti":true,"nel":true,"nella":true,"alla":true,"alle":true,"gli":true,
 }
 var commandStarts=[]string{"$ ","sudo ","apt ","apt-get ","dnf ","yum ","pacman ","apk ","zypper ","npm ","npx ","curl ","wget ","systemctl ","docker ","podman ","snap ","pip ","git ","tar "}
+// documentationRequest matches goals that explicitly ask to consult documentation
+// (English or Italian), not ordinary words such as "manual installation".
+var documentationRequest=regexp.MustCompile(`(?i)\b(?:documentation|documentazione|docs)\b|\b(?:official|ufficiale)\s+(?:guide|guida|manual|manuale)\b|\b(?:guide|guida|manual|manuale)\s+(?:official|ufficiale)\b`)
 
 func researchTerms(goal string)[]string{
  seen:=map[string]bool{};out:=[]string{}

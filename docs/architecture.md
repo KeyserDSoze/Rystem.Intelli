@@ -79,3 +79,12 @@ English documentation vocabulary, fenced code stays whole, the source block is
 always first and omissions are marked. Each research result is at most 1500
 bytes and the prompt keeps the newest results within 3000 bytes. Agent model
 runtimes log errors only.
+
+The response schema is serialized with an explicit property order because
+llama.cpp grammars accept properties only in schema order: checks,
+error_explanation, explanation, script, steps (explanation, script), tool,
+query, verification_explanation, verify. This is the previously evaluated
+alphabetical order with `query` moved after `tool`, so research and recipe
+requests can carry their query. Explicit documentation requests in a goal add
+a research-first instruction with the full host list until research exists;
+other prompts name example hosts only.

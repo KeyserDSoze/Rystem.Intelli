@@ -88,11 +88,30 @@ func decodeProposal(body io.Reader)(domains.Proposal,error){
  return p,nil
 }
 
+// orderedObject marshals a JSON object in declaration order. llama.cpp turns the
+// response schema into a grammar that only allows properties in schema order;
+// Go would otherwise sort keys alphabetically and put query before tool.
+type orderedObject []schemaProperty
+type schemaProperty struct{key string;value any}
+func(o orderedObject)MarshalJSON()([]byte,error){
+ var b bytes.Buffer;b.WriteByte('{')
+ for i,p:=range o{
+  if i>0{b.WriteByte(',')}
+  k,e:=json.Marshal(p.key);if e!=nil{return nil,e}
+  v,e:=json.Marshal(p.value);if e!=nil{return nil,e}
+  b.Write(k);b.WriteByte(':');b.Write(v)
+ }
+ b.WriteByte('}');return b.Bytes(),nil
+}
 func proposalSchema()map[string]any{
  s:=map[string]any{"type":"string"}
- step:=map[string]any{"type":"object","properties":map[string]any{"script":s,"explanation":s},"required":[]string{"script","explanation"},"additionalProperties":false}
- check:=map[string]any{"type":"object","properties":map[string]any{"kind":map[string]any{"type":"string","enum":[]string{"command","package","service","user_service","file","nonempty_file","http_loopback","node_version"}},"target":s},"required":[]string{"kind","target"},"additionalProperties":false}
- return map[string]any{"type":"object","properties":map[string]any{"steps":map[string]any{"type":"array","items":step},"checks":map[string]any{"type":"array","items":check},"script":s,"explanation":s,"error_explanation":s,"verify":s,"verification_explanation":s,"tool":s,"query":s},"additionalProperties":false}
+ // Step and check keys keep their established order; both are required.
+ step:=map[string]any{"type":"object","properties":orderedObject{{"explanation",s},{"script",s}},"required":[]string{"script","explanation"},"additionalProperties":false}
+ check:=map[string]any{"type":"object","properties":orderedObject{{"kind",map[string]any{"type":"string","enum":[]string{"command","package","service","user_service","file","nonempty_file","http_loopback","node_version"}}},{"target",s}},"required":[]string{"kind","target"},"additionalProperties":false}
+ return map[string]any{"type":"object","properties":orderedObject{
+  {"checks",map[string]any{"type":"array","items":check}},{"error_explanation",s},{"explanation",s},{"script",s},
+  {"steps",map[string]any{"type":"array","items":step}},{"tool",s},{"query",s},{"verification_explanation",s},{"verify",s},
+ },"additionalProperties":false}
 }
 
 func rejectDuplicateKeys(s string)error{

@@ -60,7 +60,8 @@ func TestPromptListsDocumentationHostsAndReportsResearchFailure(t *testing.T){
  m:=&sequenceModel{plans:[]domains.Proposal{{Tool:"docs",Query:"https://example.com/"},plan("true")}};reports:=[]string{}
  a:=business.Agent{Inspector:fixedInspector{},Model:m,Attempts:1,DryRun:true,Report:func(s string){reports=append(reports,s)},Research:func(context.Context,string,string)(string,error){return "",fmt.Errorf("documentation host is not allowlisted")}}
  if e:=a.Run(context.Background(),"goal","");e!=nil{t.Fatal(e)}
- if !strings.Contains(m.prompts[0],"docs.openchamber.dev")||!strings.Contains(m.prompts[0],"docs.docker.com"){t.Fatal("prompt does not list fetchable documentation hosts")}
+ // The default prompt stays short for small models; the full list accompanies explicit documentation requests.
+ if !strings.Contains(m.prompts[0],"official documentation site such as docs.docker.com")||strings.Contains(m.prompts[0],"docs.openchamber.dev"){t.Fatal("unexpected documentation host hint")}
  if !strings.Contains(strings.Join(reports,"\n"),"Research failed: documentation host is not allowlisted"){t.Fatal(reports)}
  if !strings.Contains(m.prompts[1],"Research failed"){t.Fatal("failure not fed back")}
  for _,mode:=range []string{"offline","sandbox"}{
@@ -68,6 +69,47 @@ func TestPromptListsDocumentationHostsAndReportsResearchFailure(t *testing.T){
   a:=business.Agent{Inspector:fixedInspector{},Model:m,Attempts:1,DryRun:true,Offline:mode=="offline",Sandbox:mode=="sandbox",Report:func(string){}}
   if e:=a.Run(context.Background(),"goal","");e!=nil{t.Fatal(e)}
   if strings.Contains(m.prompts[0],"docs.openchamber.dev")||!strings.Contains(m.prompts[0],"web and docs are unavailable"){t.Fatalf("%s prompt offers unavailable documentation fetches",mode)}
+ }
+}
+// Local models rarely request research on their own; an explicit request for documentation asks them to.
+func TestDocumentationRequestAsksForResearchFirst(t *testing.T){
+ nudge:="The user asked to consult documentation"
+ for _,tc:=range []struct{goal string;offline,want bool}{
+  {"Read the official Docker documentation and plan the Docker Engine installation on Ubuntu",false,true},
+  {"Consulta la documentazione ufficiale e installa nginx",false,true},
+  {"Follow the official guide to install nginx",false,true},
+  {"Segui la guida ufficiale per installare nginx",false,true},
+  {"Do a manual installation of nginx",false,false},
+  {"Fai un'installazione manuale di nginx",false,false},
+  {"Guide me through disk cleanup",false,false},
+  {"Show disk space",false,false},
+  {"Read the Docker docs and install it",true,false},
+ }{
+  m:=&sequenceModel{plans:[]domains.Proposal{plan("true")}}
+  a:=business.Agent{Inspector:fixedInspector{},Model:m,Attempts:1,DryRun:true,Offline:tc.offline,Research:func(context.Context,string,string)(string,error){return "",nil},Report:func(string){}}
+  if e:=a.Run(context.Background(),tc.goal,"");e!=nil{t.Fatal(e)}
+  if strings.Contains(m.prompts[0],nudge)!=tc.want{t.Errorf("%q offline=%t: nudge=%t",tc.goal,tc.offline,!tc.want)}
+  if tc.want&&!strings.Contains(m.prompts[0],"docs.openchamber.dev"){t.Errorf("%q: explicit documentation request lacks the host list",tc.goal)}
+ }
+ // Once research is present the model plans from it instead of being asked again.
+ m:=&sequenceModel{plans:[]domains.Proposal{{Tool:"docs",Query:"https://docs.docker.com/engine/install/ubuntu/"},plan("true")}}
+ a:=business.Agent{Inspector:fixedInspector{},Model:m,Attempts:1,DryRun:true,Research:func(context.Context,string,string)(string,error){return docPage("sudo apt-get install docker-ce"),nil},Report:func(string){}}
+ if e:=a.Run(context.Background(),"Read the Docker documentation and install Docker Engine","");e!=nil{t.Fatal(e)}
+ if !strings.Contains(m.prompts[0],nudge)||strings.Contains(m.prompts[1],nudge){t.Fatal("nudge must stop once research exists")}
+}
+// Rejected model requests consume attempts; the user must see why.
+func TestRejectedRequestsAreReported(t *testing.T){
+ for _,tc:=range []struct{p domains.Proposal;offline bool;research bool;want string}{
+  {domains.Proposal{Tool:"docs"},false,true,"Invalid research request"},
+  {domains.Proposal{Tool:"web",Query:"node"},true,true,"Offline mode disallows external research"},
+  {domains.Proposal{Tool:"man",Query:"ls"},false,false,"Research unavailable or limit reached"},
+  {domains.Proposal{Tool:"recipe",Query:"../node"},false,true,"Unknown fixed recipe"},
+ }{
+  m:=&sequenceModel{plans:[]domains.Proposal{tc.p,plan("true")}};reports:=[]string{}
+  a:=business.Agent{Inspector:fixedInspector{},Model:m,Attempts:2,DryRun:true,Offline:tc.offline,Report:func(s string){reports=append(reports,s)},Recipe:func(context.Context,string)error{return nil}}
+  if tc.research{a.Research=func(context.Context,string,string)(string,error){return "text",nil}}
+  if e:=a.Run(context.Background(),"goal","");e!=nil{t.Fatal(e)}
+  if !strings.Contains(strings.Join(reports,"\n"),tc.want){t.Errorf("%+v: missing %q in %q",tc.p,tc.want,reports)}
  }
 }
 func TestOfficialDocumentationHosts(t *testing.T){

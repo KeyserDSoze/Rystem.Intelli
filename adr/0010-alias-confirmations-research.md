@@ -33,3 +33,20 @@ fetchable official links. Keyless search may retry the same approved query
 once on DuckDuckGo Lite when the HTML endpoint throttles; no other provider is
 contacted. Research text remains untrusted, possibly incomplete evidence.
 Agent runs start llama.cpp with errors-only logging; setup stays verbose.
+
+Real-model verification found that the response schema blocked model-initiated
+research: llama.cpp only accepts schema properties in declaration order and Go
+marshalled them alphabetically, so a model that wrote `tool` first could never
+add `query`. The schema is now serialized in an explicit order that keeps
+every plan key where the models were evaluated (checks, error_explanation,
+explanation, script, steps, verification_explanation, verify) and only places
+`query` directly after `tool`. A broader reorder (steps before checks, verify
+before its explanation, tool first) was measured and rejected: dry-run
+benchmark scores fell from 3/4 to 1/4 (lite) and 0/4 (coder3) because the
+models write an explanation before the content it explains. Typed checks
+therefore still have to precede steps; changing that needs its own benchmark.
+The default prompt names example documentation hosts; the full list is given
+when a goal explicitly asks to consult documentation (English or Italian) and
+research is available, together with an instruction to request `docs` or
+`web` before planning, and in the refusal message for other hosts. `--docs URL`
+reads one validated official page with exact approval, like `--man` and `--web`.

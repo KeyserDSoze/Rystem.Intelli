@@ -164,7 +164,7 @@ func run()error{
  }
  chat:=len(os.Args)>1&&os.Args[1]=="chat"
  args:=os.Args[1:];if chat{args=args[1:]}
- f:=flag.NewFlagSet(prog,flag.ContinueOnError);sandbox:=f.Bool("sandbox",false,"isolated shell experiment (bubblewrap, no host writes/network)");noHistory:=f.Bool("no-history",false,"do not persist run metadata");details:=f.Bool("record-details",false,"store sensitive command details locally");session:=f.String("session","","persist named chat context locally");offline:=f.Bool("offline",false,"use cached model and disable external research");dry:=f.Bool("dry-run",false,"propose only");steps:=f.Bool("steps",false,"explain and approve each step and repair");web:=f.String("web","","explicit web search query (Brave or keyless)");man:=f.String("man","","local manual name");attempts:=f.Int("attempts",3,"maximum attempts (1-5)");noRecipes:=f.Bool("no-recipes",false,"force generic model planning");modelChoice:=f.String("model","","override local model for this invocation");knowledge:=f.Bool("knowledge",false,"include matched private local notes in model context")
+ f:=flag.NewFlagSet(prog,flag.ContinueOnError);sandbox:=f.Bool("sandbox",false,"isolated shell experiment (bubblewrap, no host writes/network)");noHistory:=f.Bool("no-history",false,"do not persist run metadata");details:=f.Bool("record-details",false,"store sensitive command details locally");session:=f.String("session","","persist named chat context locally");offline:=f.Bool("offline",false,"use cached model and disable external research");dry:=f.Bool("dry-run",false,"propose only");steps:=f.Bool("steps",false,"explain and approve each step and repair");web:=f.String("web","","explicit web search query (Brave or keyless)");docsURL:=f.String("docs","","read one official documentation HTTPS URL before planning");man:=f.String("man","","local manual name");attempts:=f.Int("attempts",3,"maximum attempts (1-5)");noRecipes:=f.Bool("no-recipes",false,"force generic model planning");modelChoice:=f.String("model","","override local model for this invocation");knowledge:=f.Bool("knowledge",false,"include matched private local notes in model context")
  f.Usage=func(){printHelp(os.Stderr,prog,f)}
  if !chat&&len(args)==1&&(args[0]=="help"||args[0]=="--help"||args[0]=="-h"){printHelp(os.Stdout,prog,f);return nil}
  if e:=f.Parse(args);e!=nil{return e}
@@ -173,13 +173,19 @@ func run()error{
  if len(goal)>1600{return fmt.Errorf("goal exceeds 1600 bytes; split the request")}
  if *attempts<1||*attempts>5{return fmt.Errorf("attempts must be 1-5")}
  if *noHistory&&*details{return fmt.Errorf("--no-history conflicts with --record-details")}
- if !chat&&*session!=""{return fmt.Errorf("--session requires intelli chat")}
- if (*sandbox||*offline)&&*web!=""{return fmt.Errorf("sandbox/offline mode disallows external research")}
+ if !chat&&*session!=""{return fmt.Errorf("--session requires %s chat",prog)}
+ if (*sandbox||*offline)&&(*web!=""||*docsURL!=""){return fmt.Errorf("sandbox/offline mode disallows external research")}
+ docsTarget:="";if *docsURL!=""{u,e:=infrastructures.DocumentationURL(*docsURL);if e!=nil{return e};docsTarget=u}
  if *sandbox&&!*dry{if e:=(infrastructures.Sandbox{}).Probe(ctx);e!=nil{return e}}
  research:=""
  // Explicit research is reduced to goal-relevant excerpts that keep their source line.
  if *man!=""{s,e:=infrastructures.Manual(ctx,*man);if e!=nil{return e};research+=business.Excerpt(s,goal,business.ResearchEntryBudget)}
  if *web!=""{if !ask( "Send this search query to "+infrastructures.SearchProvider()+": "+safe(*web)){return fmt.Errorf("search declined")};s,e:=infrastructures.Search(ctx,*web);if e!=nil{return e};fmt.Println(safe(s));research+="\n\n"+business.Excerpt(s,goal,business.ResearchEntryBudget)}
+ if docsTarget!=""{
+  if !ask("Fetch this official documentation URL (redirects stay on official hosts): "+docsTarget){return fmt.Errorf("documentation fetch declined")}
+  s,e:=infrastructures.Documentation(ctx,docsTarget);if e!=nil{return e}
+  excerpt:=business.Excerpt(s,goal,business.ResearchEntryBudget);fmt.Println(safe(excerpt));research+="\n\n"+excerpt
+ }
  if *details{fmt.Fprintln(os.Stderr,"Detailed history is local but may include sensitive command content and output.")}
  if *sandbox{fmt.Fprintln(os.Stderr,"Isolated shell experiment: no host changes; machine context and AI remain outside isolation.")}else if !*steps&&!*dry{fmt.Fprintln(os.Stderr,"Automatic mode: known read-only commands run unattended; other scripts require review. Use --steps to review everything. Not sandboxed.")}
  name,e:=infrastructures.SelectedModel();if e!=nil{return e};if *modelChoice!=""{name=*modelChoice};if _,ok:=infrastructures.Models[name];!ok{return fmt.Errorf("unknown model; run intelli models")}
@@ -205,7 +211,7 @@ func run()error{
   }
  },Report:func(s string){fmt.Println(safe(s))},Approve:func(label,s string)bool{if safe(s)!=s {fmt.Println("Script contains unsafe control characters; refusing.");return false};return ask("Approve "+label+"?")},ConfirmGoal:ask}
  runGoal:=func(goal,conversation string)error{
-  if !*noRecipes&&!*sandbox&&!*knowledge&&*man==""&&*web==""{
+  if !*noRecipes&&!*sandbox&&!*knowledge&&*man==""&&*web==""&&*docsURL==""{
    if names:=business.RouteIntent(goal);len(names)>0{return runRecipes(names,goal,*dry,*steps,*noHistory,*details,*offline)}
   }
   if m==nil{
@@ -216,7 +222,7 @@ func run()error{
   deterministic=false
   current:=a;current.Model=m;current.Conversation=conversation
   recipeUsed:=false
-  if !*noRecipes&&!*sandbox&&!*knowledge&&*man==""&&*web==""{current.Recipe=func(_ context.Context,name string)error{
+  if !*noRecipes&&!*sandbox&&!*knowledge&&*man==""&&*web==""&&*docsURL==""{current.Recipe=func(_ context.Context,name string)error{
    fmt.Println("AI suggested fixed recipe:",safe(name),"— verify that its fixed scope covers the entire request.")
    if !*dry&&!ask("Does this recipe cover your complete request, including all constraints?"){return domains.ErrDeclined}
    recipeUsed=true;return runRecipes([]string{name},goal,*dry,*steps,*noHistory,*details,*offline)
