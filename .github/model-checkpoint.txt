@@ -1,1 +1,1 @@
-summary: nl2sh unsupported check #25
+v0.0.12 candidate real-model summary and dry-run on final commit #25

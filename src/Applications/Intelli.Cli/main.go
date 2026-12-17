@@ -18,7 +18,7 @@ import (
  "github.com/KeyserDSoze/Rystem.Intelli/src/Domains"
  "github.com/KeyserDSoze/Rystem.Intelli/src/Infrastructures"
 )
-var version="0.0.11"
+var version="0.0.12"
 // prog is the invoked command name (intelli or its rystem alias) for messages.
 var prog="intelli"
 func main(){if e:=run();e!=nil{if errors.Is(e,flag.ErrHelp){return};fmt.Fprintln(os.Stderr,"Intelli:",safe(e.Error()));os.Exit(1)}}
