@@ -1,1 +1,1 @@
-Recheck complex plans after deterministic preflight (#15)
+v0.0.11 candidate: live documentation research in CI #20 #23

@@ -1,1 +1,1 @@
-First native ARM64 runtime and recipe acceptance (#18)
+v0.0.11 candidate: ARM64 prompt/alias smokes and terminal ioctl #20 #22
