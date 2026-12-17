@@ -1,1 +1,1 @@
-v0.0.11 candidate rystem command, Enter confirmations and documentation research #20
+v0.0.11 candidate: schema order, --docs and reported rejections #20 #23

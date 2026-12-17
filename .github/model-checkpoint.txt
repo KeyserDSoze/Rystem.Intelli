@@ -1,1 +1,1 @@
-Corrected workflow for cached offline model acceptance (#14)
+v0.0.11 candidate: research schema order fix #20 #23
