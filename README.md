@@ -29,7 +29,7 @@ export PATH="$HOME/.local/bin:$PATH"
 intelli --version
 ```
 
-If the anonymous GitHub API refuses the release list, pass --version v0.0.9 (or another published release) to the installer. Read the script before running it. The model download requires network access.
+If the anonymous GitHub API refuses the release list, pass --version v0.0.11 (or another published release) to the installer. Read the script before running it. The model download requires network access.
 
 `rystem` is a second name for the same program: the installers create `~/.local/bin/rystem -> intelli`, so `rystem "goal"`, `rystem setup` or `rystem update` behave exactly like the `intelli` equivalents. An unrelated existing `rystem` file is never replaced.
 
@@ -46,13 +46,13 @@ sudo apt install -y git curl ca-certificates libgomp1 libssl3t64
 
 ### 2. Install Intelli from GitHub Releases
 
-See [published releases](https://github.com/KeyserDSoze/Rystem.Intelli/releases) for available versions. The following example installs v0.0.9; run intelli update to obtain the most recent published version. The bootstrap script detects AMD64/ARM64, downloads the matching archive, verifies its SHA-256 checksum and installs the binary in your user's home directory.
+See [published releases](https://github.com/KeyserDSoze/Rystem.Intelli/releases) for available versions. The following example installs v0.0.11 (which also creates the `rystem` command); run intelli update to obtain the most recent published version. The bootstrap script detects AMD64/ARM64, downloads the matching archive, verifies its SHA-256 checksum and installs the binary in your user's home directory.
 
 ```bash
 cd ~
 git clone https://github.com/KeyserDSoze/Rystem.Intelli.git
 cd Rystem.Intelli
-bash scripts/bootstrap.sh v0.0.9 --with-runtime
+bash scripts/bootstrap.sh v0.0.11 --with-runtime
 
 export PATH="$HOME/.local/bin:$PATH"
 grep -qxF 'export PATH="$HOME/.local/bin:$PATH"' ~/.bashrc 2>/dev/null || \
@@ -63,7 +63,7 @@ intelli update
 intelli doctor
 ```
 
-If you already cloned the repository, enter the existing checkout and use `git pull --ff-only` instead of cloning again. Before updating, the example version is `0.0.9`; after updating, use `intelli --version` to see the current release. The doctor command does not need the AI runtime.
+If you already cloned the repository, enter the existing checkout and use `git pull --ff-only` instead of cloning again. Before updating, the example version is `0.0.11`; after updating, use `intelli --version` (or `rystem --version`) to see the current release. The doctor command does not need the AI runtime.
 
 The --with-runtime option installs the pinned CPU runtime if no existing llama-server is available. Continue with [Choose a model and test Intelli](#choose-a-model-and-test-intelli); see [Install the local AI runtime](#install-the-local-ai-runtime) if runtime installation failed.
 
@@ -345,7 +345,7 @@ Generic model benchmark remains independent: v0.0.9 coder3 7/8, coder7 6/8,
 lite 6/8, NL2SH 4/8; all four missed at least one case. Complex matches are
 structural dry-run checks, not verified installations. See #15 and #19.
 
-## rystem command, Enter confirmations and documentation research (v0.0.11 candidate)
+## rystem command, Enter confirmations and documentation research (v0.0.11)
 
 ```bash
 rystem --help
@@ -395,3 +395,11 @@ beginning of the page and the relevant sections instead of its footer. Agent
 runs print one status line while the local model starts instead of llama.cpp
 request logs; `setup` still shows the runtime output. Research evidence is
 recorded in #23.
+
+Published [v0.0.11](https://github.com/KeyserDSoze/Rystem.Intelli/releases/tag/v0.0.11)
+(experimental): [release 50063046429](https://github.com/KeyserDSoze/Rystem.Intelli/actions/runs/50063046429)
+green, including the install, prompt and real updater smokes. Verified against
+the published assets as a non-root user: upgrading from v0.0.10 (`intelli
+update`, then `intelli update` again creates `rystem`), a fresh archive
+install and the standalone `get-intelli.sh --version v0.0.11` all provide
+both commands at 0.0.11.

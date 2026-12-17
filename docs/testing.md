@@ -141,3 +141,14 @@ models (#15) and nl2sh's real repair failed with "missing valid verification",
 the same failure class as pre-change run 49608617249 (nl2sh repair passed in 3
 of 5 integration runs). Earlier candidate runs: ARM64 50019410598 green
 (install and prompt smokes, terminal flush on aarch64, quiet runtime).
+
+Published [v0.0.11](https://github.com/KeyserDSoze/Rystem.Intelli/releases/tag/v0.0.11)
+at `ed42869` (experimental prerelease): release 50063046429 green (vet,
+tests, all smokes including install and prompts, real updater from v0.0.10
+with the alias assertions, both architecture archives and checksums).
+Post-release, as a non-root user against the published assets: v0.0.10
+`intelli update` installed 0.0.11 without an alias (old updater), a second
+`intelli update` reported up to date and created `rystem`; the v0.0.11 archive
+`install.sh` created `rystem -> intelli`; `get-intelli.sh --version v0.0.11`
+from main installed 0.0.11, the alias and runtime b13335. Actual WSL, ARM64
+OpenChamber service and sandbox success remain uncertified.
