@@ -128,3 +128,16 @@ uninstall), ignores request words such as "read the official documentation",
 and doubles relevant command blocks; the Docker excerpt now contains the
 documented key/repository setup and the docker-ce install command instead of
 navigation.
+
+Final v0.0.11 candidate `c0ba77d` (checkpoint commit `ab4ce15`): build
+checkpoint 50035229108 green (vet, tests, all smokes including install and
+prompts, both architectures); real model dry-run acceptance 50035229525 green
+(nl2sh and lite, English/Italian, cached offline); Model benchmark 50035229434
+(repeat 2, complex): coder3 7/8, coder7 6/8, nl2sh 5/8, lite 5/8 (last recorded
+49611477280: 7/8, 6/8, 4/8, 6/8; lite missed `uname -r` in one round only).
+Integration 50035229441: keyless and live documentation research, application
+and installer green; the OpenChamber planning check still fails for both small
+models (#15) and nl2sh's real repair failed with "missing valid verification",
+the same failure class as pre-change run 49608617249 (nl2sh repair passed in 3
+of 5 integration runs). Earlier candidate runs: ARM64 50019410598 green
+(install and prompt smokes, terminal flush on aarch64, quiet runtime).
