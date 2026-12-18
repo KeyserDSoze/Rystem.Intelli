@@ -1,1 +1,1 @@
-Initialize signed experimental APT repository from v0.0.13 (#27)
+Retry signed APT publication after normalizing armored signing key (#27)
