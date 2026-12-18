@@ -10,8 +10,33 @@ concurrency:
   group: intelli-release
   cancel-in-progress: false
 jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: false
+      - run: go test ./src/Applications/Intelli.WSL
+      - name: Cross-compile both Windows architectures
+        shell: pwsh
+        run: |
+          $env:GOOS = 'windows'
+          $env:GOARCH = 'amd64'
+          go build -trimpath -o "$env:RUNNER_TEMP\intelli-amd64.exe" ./src/Applications/Intelli.WSL
+          $env:GOARCH = 'arm64'
+          go build -trimpath -o "$env:RUNNER_TEMP\intelli-arm64.exe" ./src/Applications/Intelli.WSL
+      - name: Exercise Chocolatey pack, install, upgrade and removal
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force "$env:RUNNER_TEMP\launcher" | Out-Null
+          Copy-Item "$env:RUNNER_TEMP\intelli-amd64.exe" "$env:RUNNER_TEMP\launcher\intelli.exe"
+          Copy-Item "$env:RUNNER_TEMP\intelli-amd64.exe" "$env:RUNNER_TEMP\launcher\rystem.exe"
+          ./scripts/smoke-chocolatey.ps1 -LauncherDirectory "$env:RUNNER_TEMP\launcher"
   release:
     if: github.ref == 'refs/heads/main'
+    needs: windows
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -81,7 +106,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.version.outputs.version }}
         run: |
-          gh release create "v$VERSION" dist/*.tar.gz dist/SHA256SUMS dist/*.deb dist/*.rpm dist/SHA256SUMS.packages dist/rystem-intelli-"$VERSION".tgz --target "$GITHUB_SHA" --title "Intelli v$VERSION (experimental)" --generate-notes --prerelease
+          gh release create "v$VERSION" dist/*.tar.gz dist/*.zip dist/SHA256SUMS dist/*.deb dist/*.rpm dist/SHA256SUMS.packages dist/rystem-intelli-"$VERSION".tgz --target "$GITHUB_SHA" --title "Intelli v$VERSION (experimental)" --generate-notes --prerelease
   apt:
     needs: release
     uses: ./.github/workflows/apt-pages.yml

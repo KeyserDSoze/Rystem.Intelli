@@ -1,0 +1,64 @@
+package infrastructures
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/KeyserDSoze/Rystem.Intelli/src/Domains"
+)
+
+func envOf(m map[string]string) func(string) string { return func(k string) string { return m[k] } }
+
+func TestDetectInvokingShell(t *testing.T) {
+	cases := []struct {
+		goos, parent string
+		env          map[string]string
+		shell        domains.Shell
+		source       string
+	}{
+		{"windows", "pwsh.exe", nil, domains.ShellPowerShell, "parent process"},
+		{"windows", "CMD.EXE", nil, domains.ShellCmd, "parent process"},
+		{"windows", "Code.exe", nil, domains.ShellPowerShell, "default"},
+		{"windows", "cmd.exe", map[string]string{"INTELLI_SHELL": "powershell"}, domains.ShellPowerShell, "override"},
+		{"linux", "bash", nil, domains.ShellBash, "parent process"},
+		{"linux", "-zsh", nil, domains.ShellZsh, "parent process"},
+		{"linux", "sshd", map[string]string{"SHELL": "/usr/bin/zsh"}, domains.ShellZsh, "login shell"},
+		{"linux", "", nil, domains.ShellBash, "default"},
+		{"darwin", "login", nil, domains.ShellZsh, "default"},
+		{"darwin", "bash", nil, domains.ShellBash, "parent process"},
+		{"linux", "bash", map[string]string{"INTELLI_SHELL": "evil; rm -rf /"}, domains.ShellBash, "parent process"},
+	}
+	for _, c := range cases {
+		s, src := detectInvoking(c.goos, envOf(c.env), c.parent)
+		if s != c.shell || src != c.source {
+			t.Errorf("%s/%q/%v: got %s (%s), want %s (%s)", c.goos, c.parent, c.env, s, src, c.shell, c.source)
+		}
+	}
+}
+
+func TestPromptLineUnchangedForLinuxBash(t *testing.T) {
+	for _, parent := range []string{"bash", "zsh", "pwsh", ""} {
+		e := DetectEnvironment("linux", "amd64", envOf(nil), parent)
+		if e.PromptLine() != "" || !e.IsDefault() {
+			t.Fatalf("Linux prompt must stay identical to v0.0.12 (parent %q): %q", parent, e.PromptLine())
+		}
+	}
+}
+
+func TestPromptLineNamesOnlyRunnableDialect(t *testing.T) {
+	for _, goos := range []string{"windows", "darwin"} {
+		e := DetectEnvironment(goos, "arm64", envOf(nil), "pwsh")
+		line := e.PromptLine()
+		if !strings.Contains(line, goos) || !strings.Contains(line, "write every script for bash only") || !strings.Contains(line, "started Intelli from powershell") {
+			t.Fatalf("%s: %q", goos, line)
+		}
+	}
+}
+
+func TestShellFromNameRejectsUnknown(t *testing.T) {
+	for _, n := range []string{"", "fish", "python3", "bash;id"} {
+		if s, ok := shellFromName(n); ok {
+			t.Errorf("%q accepted as %s", n, s)
+		}
+	}
+}

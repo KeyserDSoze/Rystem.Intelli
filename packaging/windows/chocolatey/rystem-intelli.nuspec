@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<package xmlns="http://schemas.microsoft.com/packaging/2015/06/nuspec.xsd">
+  <metadata>
+    <id>rystem-intelli</id>
+    <version>__VERSION__</version>
+    <title>Rystem Intelli — WSL 2 launcher</title>
+    <authors>Rystem.Intelli contributors</authors>
+    <owners>Rystem.Intelli contributors</owners>
+    <projectUrl>https://github.com/KeyserDSoze/Rystem.Intelli</projectUrl>
+    <requireLicenseAcceptance>false</requireLicenseAcceptance>
+    <description>Windows command launchers for Rystem Intelli running inside an explicitly installed Ubuntu distribution on WSL 2. This package does not install WSL, Ubuntu, the Linux CLI, its AI runtime, or model weights. Follow the project documentation to complete setup. This is not native Windows administration support.</description>
+    <summary>Launches the Linux Intelli CLI from Windows using WSL 2.</summary>
+    <tags>intelli rystem linux wsl wsl2 ubuntu</tags>
+  </metadata>
+</package>

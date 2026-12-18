@@ -10,5 +10,10 @@ for arch in amd64 arm64; do
   cp README.md "$dir/README.md"
   tar -C "$dir" -czf "dist/intelli-${version}-linux-${arch}.tar.gz" intelli install.sh setup-runtime.sh README.md
   rm -rf "$dir"
+  dir="$(mktemp -d)"
+  CGO_ENABLED=0 GOOS=windows GOARCH="$arch" go build -trimpath -ldflags "-s -w" -o "$dir/intelli.exe" ./src/Applications/Intelli.WSL
+  cp "$dir/intelli.exe" "$dir/rystem.exe"
+  go run ./scripts/zip-files.go "$dir" "dist/intelli-${version}-windows-${arch}.zip"
+  rm -rf "$dir"
 done
-(cd dist && sha256sum intelli-"$version"-linux-*.tar.gz > SHA256SUMS)
+(cd dist && sha256sum intelli-"$version"-linux-*.tar.gz intelli-"$version"-windows-*.zip > SHA256SUMS)

@@ -199,3 +199,13 @@ Checkpoint [50260569038](https://github.com/KeyserDSoze/Rystem.Intelli/actions/r
 ## Signed public APT repository (#27)
 
 [Checkpoint 50277962088](https://github.com/KeyserDSoze/Rystem.Intelli/actions/runs/50277962088) on 8927093 succeeded. Both published v0.0.13 DEBs passed SHA256SUMS.packages and metadata checks. The build generated per-architecture indexes, signed and verified Release.gpg and InRelease using the dedicated public signing fingerprint 0D81D2CD4FC87C7E8350641097666B767B93B805, and passed a local signed APT container install/version/alias/removal smoke. Pages deployment succeeded. Both native AMD64 and ARM64 Ubuntu 24.04 runners fetched InRelease, their respective Packages index and rystem-intelli 0.0.13-1 from the public HTTPS URL, installed via APT with Signed-By, executed both aliases as a normal user, and removed the package. Local syntax/YAML checks passed, and a two-version fixture rejected a corrupted DEB. Initial run 50277678244 failed before deployment on malformed pasted ASCII armor; the normalization fix passed. Real upgrade between successive DEB releases, scheduled refresh, key rotation, WSL and model inference are not certified by this checkpoint.
+
+## Windows launcher and environment detection (#29, #31)
+
+Unit tests cover safe argument forwarding (user input stays out of shell
+source), alias selection, missing WSL and invalid distro names, shell detection
+(override, parent, login shell, defaults, hostile override values) and that the
+Linux prompt is unchanged. The Windows CI job builds both architectures and
+runs the Chocolatey pack/install/upgrade/uninstall lifecycle. None of this is
+real WSL or native Windows acceptance; record evidence on a disposable host
+before claiming support.

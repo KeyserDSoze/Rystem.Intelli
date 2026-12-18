@@ -99,3 +99,14 @@ requests can carry their query. Explicit documentation requests in a goal add
 a research-first instruction with the full host list until research exists;
 otherwise the prompt text is unchanged from v0.0.10, because extra hints
 measurably changed small-model plans.
+
+## Cross-platform environment and Windows launcher (#29, #30, #31)
+
+See ADR 0014. `domains.Environment` records OS, architecture, the shell Intelli
+was started from and the dialect scripts are executed in (still Bash only).
+The model prompt gains an `Environment:` line only outside Linux+Bash, so the
+Linux prompt is byte-identical. The Windows ZIP holds a launcher that forwards
+to the Linux CLI in an explicitly installed WSL 2 distribution; it is not a
+native Windows agent. Native Windows needs the executors, inventory and
+file/process ports of #32-#35; the main CLI currently builds for Linux only
+(macOS fails only in the terminal ioctl, Windows in several syscall users).

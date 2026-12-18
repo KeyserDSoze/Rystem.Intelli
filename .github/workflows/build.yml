@@ -31,3 +31,27 @@ jobs:
           /tmp/intelli doctor "install nodejs" | tee /tmp/intelli-doctor.txt
           grep -q "RAM:" /tmp/intelli-doctor.txt
           grep -q "Installed package database:" /tmp/intelli-doctor.txt
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: false
+      - run: go test ./src/Applications/Intelli.WSL
+      - name: Cross-compile both Windows architectures
+        shell: pwsh
+        run: |
+          $env:GOOS = 'windows'
+          $env:GOARCH = 'amd64'
+          go build -trimpath -o "$env:RUNNER_TEMP\intelli-amd64.exe" ./src/Applications/Intelli.WSL
+          $env:GOARCH = 'arm64'
+          go build -trimpath -o "$env:RUNNER_TEMP\intelli-arm64.exe" ./src/Applications/Intelli.WSL
+      - name: Exercise Chocolatey pack, install, upgrade and removal
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force "$env:RUNNER_TEMP\launcher" | Out-Null
+          Copy-Item "$env:RUNNER_TEMP\intelli-amd64.exe" "$env:RUNNER_TEMP\launcher\intelli.exe"
+          Copy-Item "$env:RUNNER_TEMP\intelli-amd64.exe" "$env:RUNNER_TEMP\launcher\rystem.exe"
+          ./scripts/smoke-chocolatey.ps1 -LauncherDirectory "$env:RUNNER_TEMP\launcher"

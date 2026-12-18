@@ -1,0 +1,50 @@
+name: Build or publish Chocolatey package
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Published Intelli release version, without v prefix (0.0.N)
+        required: true
+        type: string
+      publish:
+        description: Publish to the public Chocolatey feed (only after Windows acceptance)
+        required: true
+        default: false
+        type: boolean
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download and verify published Windows asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_VERSION: ${{ inputs.version }}
+        shell: pwsh
+        run: |
+          if ($env:RELEASE_VERSION -notmatch '^0\.0\.(0|[1-9][0-9]{0,8})$') { throw 'Invalid release version.' }
+          $tag = "v$env:RELEASE_VERSION"
+          gh release view $tag --repo KeyserDSoze/Rystem.Intelli --json isDraft,publishedAt | Out-Null
+          if ($LASTEXITCODE -ne 0) { throw 'The specified GitHub release is not published.' }
+          $releaseDir = Join-Path $env:RUNNER_TEMP 'intelli-release'
+          New-Item -ItemType Directory -Force $releaseDir | Out-Null
+          gh release download $tag --repo KeyserDSoze/Rystem.Intelli --dir $releaseDir --pattern "intelli-$env:RELEASE_VERSION-windows-amd64.zip" --pattern SHA256SUMS
+          if ($LASTEXITCODE -ne 0) { throw 'Could not download the published Windows asset and checksums.' }
+          $package = ./scripts/package-chocolatey.ps1 -Version $env:RELEASE_VERSION -ReleaseDirectory $releaseDir -OutputDirectory "$env:RUNNER_TEMP\chocolatey"
+          "PACKAGE_PATH=$package" >> $env:GITHUB_ENV
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rystem-intelli-chocolatey-${{ inputs.version }}
+          path: ${{ runner.temp }}/chocolatey/*.nupkg
+          if-no-files-found: error
+      - name: Publish to Chocolatey Community Repository
+        if: inputs.publish
+        env:
+          CHOCOLATEY_API_KEY: ${{ secrets.CHOCOLATEY_API_KEY }}
+        shell: pwsh
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:CHOCOLATEY_API_KEY)) { throw 'CHOCOLATEY_API_KEY repository secret is not configured.' }
+          choco push "$env:PACKAGE_PATH" --source https://push.chocolatey.org/ --api-key $env:CHOCOLATEY_API_KEY --limit-output
+          if ($LASTEXITCODE -ne 0) { throw "Chocolatey publish failed with exit $LASTEXITCODE." }

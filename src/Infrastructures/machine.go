@@ -101,6 +101,7 @@ func (Machine)Snapshot(ctx context.Context,goal string)string{
  load:=strings.Fields(readSmall("/proc/loadavg"));loadText:="unknown";if len(load)>=3{loadText=clean(strings.Join(load[:3]," "),64)}
  kernel:=unknown(clean(readSmall("/proc/sys/kernel/osrelease"),100))
  lines:=[]string{"OS: "+osSummary(release),"Kernel: "+kernel+"; architecture: "+runtime.GOARCH,fmt.Sprintf("CPU: %d logical (Go-visible); aggregate busy %s; load 1/5/15m %s",runtime.NumCPU(),cpuPercent(first,second),loadText),memorySummary(readSmall("/proc/meminfo"))}
+ if l:=CurrentEnvironment().PromptLine();l!=""{lines=append([]string{l},lines...)}
  var st syscall.Statfs_t
  disk:="unknown";if syscall.Statfs("/",&st)==nil&&st.Bsize>0&&st.Bfree<=st.Blocks&&st.Bavail<=st.Blocks{unit:=float64(st.Bsize)/(1024*1024*1024);disk=fmt.Sprintf("%.1f GiB used / %.1f GiB total; %.1f GiB user-available",float64(st.Blocks-st.Bfree)*unit,float64(st.Blocks)*unit,float64(st.Bavail)*unit)}
  lines=append(lines,"Root disk: "+disk,cgroupSummary())

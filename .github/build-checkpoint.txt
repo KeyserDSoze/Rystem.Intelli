@@ -1,1 +1,1 @@
-fix help quoting for waiting indicator #25
+windows launcher and environment detection #29 #31
