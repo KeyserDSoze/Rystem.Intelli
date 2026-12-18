@@ -33,7 +33,7 @@ func TestManagedUndoAndConflict(t *testing.T){
 func TestManagedRefusesTraversalSymlinkAndChangedFile(t *testing.T){
  s:=stateForTest(t);for _,n:=range []string{"../outside","/etc/passwd","..","a/b"}{if _,e:=s.WriteManaged(n,[]byte("x"));e==nil{t.Fatal(n)}}
  outside:=filepath.Join(t.TempDir(),"outside");if e:=os.WriteFile(outside,[]byte("safe"),0600);e!=nil{t.Fatal(e)}
- p,_:=s.ManagedPath("link");if e:=os.Symlink(outside,p);e!=nil{t.Fatal(e)};if _,e:=s.WriteManaged("link",[]byte("x"));e==nil{t.Fatal("symlink accepted")}
+ p,_:=s.ManagedPath("link");if e:=os.Symlink(outside,p);e!=nil{if runtime.GOOS!="windows"{t.Fatal(e)}}else if _,e:=s.WriteManaged("link",[]byte("x"));e==nil{t.Fatal("symlink accepted")}
  r,e:=s.WriteManaged("edited",[]byte("initial"));if e!=nil{t.Fatal(e)};p,_=s.ManagedPath("edited");if e=os.WriteFile(p,[]byte("external edit"),0600);e!=nil{t.Fatal(e)};if e=s.Undo(r.ID);e==nil{t.Fatal("conflict accepted")}
 }
 func TestKeylessParsing(t *testing.T){

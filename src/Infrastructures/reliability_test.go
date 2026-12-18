@@ -30,6 +30,7 @@ func TestRealTypedFileAndCommandChecks(t *testing.T){
 }
 func TestRealShell(t *testing.T){
  if os.Geteuid()==0{t.Skip("requires non-root")}
+ if runtime.GOOS=="windows"{t.Skip("POSIX shell script; dialects are covered by shell_dialect_test.go")}
  s:=Shell{Timeout:300*time.Millisecond};ctx:=context.Background()
  if r:=s.Run(ctx,"printf hello");r.Exit!=0||r.Output!="hello"{t.Fatal(r)}
  if r:=s.Run(ctx,"false");r.Exit==0{t.Fatal("failure lost")}
