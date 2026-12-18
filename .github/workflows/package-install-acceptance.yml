@@ -43,4 +43,4 @@ jobs:
           $env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Environment]::GetEnvironmentVariable('Path','User')
           if ((& intelli --version) -ne $env:V) { throw 'intelli version mismatch' }
           if ((& rystem --version) -ne $env:V) { throw 'rystem version mismatch' }
-          winget uninstall --manifest "$env:RUNNER_TEMP\manifest" --disable-interactivity
+          winget uninstall --manifest "$env:RUNNER_TEMP\manifest" --accept-source-agreements --disable-interactivity
