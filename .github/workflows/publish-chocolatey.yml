@@ -46,5 +46,5 @@ jobs:
         shell: pwsh
         run: |
           if ([string]::IsNullOrWhiteSpace($env:CHOCOLATEY_API_KEY)) { throw 'CHOCOLATEY_API_KEY repository secret is not configured.' }
-          choco push "$env:PACKAGE_PATH" --source https://push.chocolatey.org/ --api-key $env:CHOCOLATEY_API_KEY --limit-output
+          choco push "$env:PACKAGE_PATH" --source https://push.chocolatey.org/ --api-key $env:CHOCOLATEY_API_KEY --verbose
           if ($LASTEXITCODE -ne 0) { throw "Chocolatey publish failed with exit $LASTEXITCODE." }
