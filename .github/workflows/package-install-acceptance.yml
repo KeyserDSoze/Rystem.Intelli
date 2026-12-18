@@ -1,0 +1,46 @@
+name: Native package install acceptance
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Published release version (0.0.N)
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  homebrew:
+    runs-on: macos-latest
+    steps:
+      - name: Install from the public tap and run
+        env:
+          V: ${{ inputs.version }}
+        run: |
+          brew install KeyserDSoze/tap/intelli
+          test "$(intelli --version)" = "$V"
+          test "$(rystem --version)" = "$V"
+          intelli doctor | head -5
+          brew test KeyserDSoze/tap/intelli
+          brew uninstall intelli
+          ! command -v intelli
+  winget-zip:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate the manifest from the published release and validate it with winget
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          V: ${{ inputs.version }}
+        run: |
+          $d = Join-Path $env:RUNNER_TEMP 'rel'; New-Item -ItemType Directory $d | Out-Null
+          gh release download "v$env:V" --repo KeyserDSoze/Rystem.Intelli --dir $d --pattern "intelli-$env:V-windows-native-*" --pattern SHA256SUMS
+          ./scripts/generate-winget-manifest.ps1 -Version $env:V -ReleaseDirectory $d -OutputDirectory "$env:RUNNER_TEMP\manifest" -License Unlicense
+          Get-ChildItem "$env:RUNNER_TEMP\manifest" -Recurse | Select-Object -ExpandProperty FullName
+          winget validate --manifest "$env:RUNNER_TEMP\manifest"
+          winget settings --enable LocalManifestFiles
+          winget install --manifest "$env:RUNNER_TEMP\manifest" --accept-package-agreements --accept-source-agreements --disable-interactivity
+          $env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Environment]::GetEnvironmentVariable('Path','User')
+          if ((& intelli --version) -ne $env:V) { throw 'intelli version mismatch' }
+          if ((& rystem --version) -ne $env:V) { throw 'rystem version mismatch' }
+          winget uninstall --manifest "$env:RUNNER_TEMP\manifest" --disable-interactivity
