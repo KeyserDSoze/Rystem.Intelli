@@ -1,1 +1,1 @@
-native acceptance run 4: windows updater, dialect goals #30
+native acceptance run 5: failure details, benchmarks, nl2sh notice #30

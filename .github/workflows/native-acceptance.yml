@@ -43,6 +43,14 @@ jobs:
         env:
           INTELLI_REAL_MODEL: ${{ inputs.model || 'lite' }}
         run: go test ./src/Infrastructures -run '^(TestRealModelDryRun|TestCachedModelOffline|TestRealModelSummary)$' -v -count=1 -timeout 25m
+      - name: Planner benchmark per model (evidence, not a gate)
+        continue-on-error: true
+        run: |
+          for m in lite coder3; do
+            echo "::group::benchmark $m"
+            printf 'y\ny\n' | "$RUNNER_TEMP/bin/intelli" benchmark --model "$m" --repeat 2 || echo "::warning::$m scored below 100% (evidence, not a gate)"
+            echo "::endgroup::"
+          done
   windows:
     runs-on: windows-latest
     timeout-minutes: 75
@@ -66,4 +74,4 @@ jobs:
         shell: pwsh
         env:
           MODEL: ${{ inputs.model || 'lite' }}
-        run: ./scripts/ci-windows-standard-user.ps1 -Binaries "$env:RUNNER_TEMP\bin" -Model $env:MODEL
+        run: ./scripts/ci-windows-standard-user.ps1 -Binaries "$env:RUNNER_TEMP\bin" -Model $env:MODEL -BenchmarkModels lite,coder3

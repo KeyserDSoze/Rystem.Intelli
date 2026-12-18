@@ -70,7 +70,7 @@ func TestRealModelDryRun(t *testing.T){
   {"Mostrami la memoria RAM disponibile usando free -h","free"},
  }
  if runtime.GOOS=="windows"{cases=[]struct{goal,want string}{
-  {"Show the free space of drive C: using Get-PSDrive C","Get-PSDrive"},
+  {"Show the current date using Get-Date","Get-Date"},
   {"Mostrami la versione di PowerShell usando $PSVersionTable.PSVersion","PSVersionTable"},
  }}
  for _,tc:=range cases{t.Run(tc.want,func(t *testing.T){

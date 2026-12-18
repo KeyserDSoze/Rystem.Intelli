@@ -2,7 +2,8 @@
 # This script creates a temporary standard user, runs the native acceptance there, and removes it.
 param(
     [Parameter(Mandatory = $true)][string]$Binaries,   # directory with intelli.exe and *.test.exe
-    [string]$Model = ''                                # when set, also run the real-model tests
+    [string]$Model = '',                               # when set, also run the real-model tests
+    [string[]]$BenchmarkModels = @()                   # planner benchmark per model: evidence only, never a gate
 )
 $ErrorActionPreference = 'Stop'
 $Binaries = (Resolve-Path -LiteralPath $Binaries).Path
@@ -41,6 +42,12 @@ if ($Model) {
     New-Step 'setup' @("intelli.exe setup $Model < yes.txt"); $steps += 'setup'
     New-Step 'real-model' @("set INTELLI_REAL_MODEL=$Model", 'infrastructures.test.exe -test.v -test.count=1 -test.timeout=25m "-test.run=^(TestRealModelDryRun|TestCachedModelOffline|TestRealModelSummary)$"'); $steps += 'real-model'
 }
+$evidence = @()
+foreach ($m in $BenchmarkModels) {
+    New-Step "benchmark-$m" @("intelli.exe benchmark --model $m --repeat 2 < yes.txt")
+    $steps += "benchmark-$m"; $evidence += "benchmark-$m"
+}
+if ($BenchmarkModels.Count -gt 0 -and -not (Test-Path (Join-Path $work 'yes.txt'))) { 'y', 'y' | Set-Content -Path (Join-Path $work 'yes.txt') }
 icacls $work /grant "${user}:(OI)(CI)M" /T | Out-Null
 $credential = New-Object Management.Automation.PSCredential(".\$user", $secure)
 $exit = 0
@@ -51,10 +58,13 @@ try {
         Write-Output "::group::$name"
         $p = Start-Process -FilePath "$env:SystemRoot\System32\cmd.exe" -ArgumentList "/c $name.cmd" -Credential $credential -LoadUserProfile -WorkingDirectory $work -RedirectStandardOutput $out -RedirectStandardError $err -Wait -PassThru
         Get-Content $out -ErrorAction SilentlyContinue | Select-Object -Last 80
+        $failed = Select-String -Path $out -Pattern '^\s*--- FAIL|^panic:|^FAIL\s' -Context 0, 6 -ErrorAction SilentlyContinue
+        if ($failed) { Write-Output '--- failure details ---'; $failed | ForEach-Object { $_.ToString() } | Select-Object -First 80 }
         Get-Content $err -ErrorAction SilentlyContinue | Select-Object -Last 40
         Write-Output "exit code: $($p.ExitCode)"
         Write-Output '::endgroup::'
-        if ($p.ExitCode -ne 0) { $exit = 1; Write-Output "::error::step $name exited $($p.ExitCode)" }
+        if ($p.ExitCode -ne 0 -and $evidence -contains $name) { Write-Output "::warning::$name scored below 100% (evidence, not a gate)" }
+        elseif ($p.ExitCode -ne 0) { $exit = 1; Write-Output "::error::step $name exited $($p.ExitCode)" }
     }
 }
 finally {

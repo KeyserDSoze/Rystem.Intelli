@@ -54,6 +54,7 @@ func run()error{
  readLine:=prompts.readLine
  ask:=prompts.confirm
  env:=infrastructures.CurrentEnvironment()
+ nl2shNote:="";if env.Execution==domains.ShellPowerShell||env.Execution==domains.ShellCmd{nl2shNote="; writes Bash, not recommended for "+env.Execution.Label()}
  runRecipes:=func(names []string,goal string,dry,guided,noHistory,details,offline bool)error{
    if env.OS!="linux"{return fmt.Errorf("fixed recipes and procedures use Bash and systemd and are available on Linux only (this is %s)",env.OS)}
   // Resolve and validate every catalog name before any execution.
@@ -159,7 +160,7 @@ func run()error{
  if len(os.Args)>1 && os.Args[1]=="setup"{
   name:="nl2sh"
   if len(os.Args)>3{return fmt.Errorf("usage: %s setup [nl2sh|lite|coder3|coder7]",prog)}
-  if len(os.Args)==3{name=os.Args[2]}else{fmt.Print("1. NL2SH 1.5B (default)\n2. Qwen2.5-Coder 0.5B\n3. Qwen2.5-Coder 3B (experimental)\n4. Qwen2.5-Coder 7B (experimental; more RAM)\nChoose [1/2/3/4]: ");s,e:=readLine();if e!=nil{return e};switch strings.TrimSpace(s){case "","1":case "2":name="lite";case "3":name="coder3";case "4":name="coder7";default:return fmt.Errorf("invalid selection")}}
+  if len(os.Args)==3{name=os.Args[2]}else{fmt.Print("1. NL2SH 1.5B (default"+nl2shNote+")\n2. Qwen2.5-Coder 0.5B\n3. Qwen2.5-Coder 3B (experimental)\n4. Qwen2.5-Coder 7B (experimental; more RAM)\nChoose [1/2/3/4]: ");s,e:=readLine();if e!=nil{return e};switch strings.TrimSpace(s){case "","1":case "2":name="lite";case "3":name="coder3";case "4":name="coder7";default:return fmt.Errorf("invalid selection")}}
   if _,ok:=infrastructures.Models[name];!ok{return fmt.Errorf("unknown model")}
   if _,e:=infrastructures.FindServer();e!=nil&&env.OS!="linux"{
    ri,e:=infrastructures.NewRuntimeInstaller(os.Stdout);if e!=nil{return e}
@@ -198,6 +199,7 @@ func run()error{
  if *details{fmt.Fprintln(os.Stderr,"Detailed history is local but may include sensitive command content and output.")}
  if *sandbox{fmt.Fprintln(os.Stderr,"Isolated shell experiment: no host changes; machine context and AI remain outside isolation.")}else if !*steps&&!*dry{fmt.Fprintln(os.Stderr,"Automatic mode: known read-only commands run unattended; other scripts require review. Use --steps to review everything. Not sandboxed.")}
  name,e:=infrastructures.SelectedModel();if e!=nil{return e};if *modelChoice!=""{name=*modelChoice};if _,ok:=infrastructures.Models[name];!ok{return fmt.Errorf("unknown model; run intelli models")}
+ if name=="nl2sh"&&nl2shNote!=""{fmt.Fprintln(os.Stderr,"Note: nl2sh is trained to write Bash and plans poorly for "+env.Execution.Label()+". Prefer lite, coder3 or coder7 ("+prog+" setup coder3, or --model coder3).")}
  var m *infrastructures.LocalModel
  defer func(){if m!=nil{m.Close()}}()
  deterministic:=false
