@@ -7,9 +7,12 @@
     <authors>Rystem.Intelli contributors</authors>
     <owners>Rystem.Intelli contributors</owners>
     <projectUrl>https://github.com/KeyserDSoze/Rystem.Intelli</projectUrl>
+    <licenseUrl>https://github.com/KeyserDSoze/Rystem.Intelli/blob/main/LICENSE</licenseUrl>
+    <projectSourceUrl>https://github.com/KeyserDSoze/Rystem.Intelli</projectSourceUrl>
+    <bugTrackerUrl>https://github.com/KeyserDSoze/Rystem.Intelli/issues</bugTrackerUrl>
     <requireLicenseAcceptance>false</requireLicenseAcceptance>
     <description>__DESCRIPTION__</description>
     <summary>__SUMMARY__</summary>
-    <tags>intelli rystem linux wsl wsl2 ubuntu</tags>
+    <tags>intelli rystem cli ai administration llama windows macos linux wsl</tags>
   </metadata>
 </package>
