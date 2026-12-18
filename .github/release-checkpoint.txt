@@ -1,1 +1,1 @@
-#26 Publish first experimental DEB/RPM assets after green native package acceptance 50260569038.
+#30 Publish v0.0.14 with native macOS/Windows archives after green native acceptance 50318961303 and the Unlicense.
