@@ -137,7 +137,12 @@ func encodePowerShell(script string) string {
 	return base64.StdEncoding.EncodeToString(raw)
 }
 
-const powershellPreamble = "$ErrorActionPreference='Stop'\n$global:LASTEXITCODE=0\n"
+// The preamble silences progress records, forces UTF-8 output (Windows PowerShell 5.1 otherwise
+// writes the OEM code page) and makes every error terminate the step.
+const powershellPreamble = "$ProgressPreference='SilentlyContinue'\ntry{[Console]::OutputEncoding=New-Object Text.UTF8Encoding $false}catch{}\n$OutputEncoding=New-Object Text.UTF8Encoding $false\n$ErrorActionPreference='Stop'\n$global:LASTEXITCODE=0\n"
+
+// maxPowerShellScript keeps the encoded command line below the Windows 32 KiB limit.
+const maxPowerShellScript = 6000
 const powershellEpilogue = "\nif($LASTEXITCODE){exit $LASTEXITCODE}"
 
 // buildCommand prepares the process for a dialect; cleanup removes temporary files.
@@ -157,7 +162,10 @@ func buildCommand(ctx context.Context, d domains.Shell, script string) (*exec.Cm
 		if bin == "" {
 			return nil, none, fmt.Errorf("PowerShell unavailable")
 		}
-		cmd := exec.CommandContext(ctx, bin, "-NoLogo", "-NoProfile", "-NonInteractive", "-EncodedCommand", encodePowerShell(powershellPreamble+script+powershellEpilogue))
+		if len(script) > maxPowerShellScript {
+			return nil, none, fmt.Errorf("PowerShell step exceeds %d bytes; split it into smaller steps", maxPowerShellScript)
+		}
+		cmd := exec.CommandContext(ctx, bin, "-NoLogo", "-NoProfile", "-NonInteractive", "-OutputFormat", "Text", "-EncodedCommand", encodePowerShell(powershellPreamble+script+powershellEpilogue))
 		cmd.Env = scriptEnvironment()
 		return cmd, none, nil
 	case domains.ShellCmd:
@@ -227,8 +235,12 @@ func (s Shell) Run(ctx context.Context, script string) domains.Result {
 	return domains.Result{Exit: code, Output: fmt.Sprintf("%s\n%v", b.String(), err)}
 }
 
-// powershellParse reads the script from stdin and reports parser errors only; nothing is executed.
-const powershellParse = "$s=[Console]::In.ReadToEnd();$t=$null;$e=$null;[void][System.Management.Automation.Language.Parser]::ParseInput($s,[ref]$t,[ref]$e);if($e -and $e.Count){$e|ForEach-Object{$_.Message};exit 2};exit 0"
+// powershellParseCommand embeds the script as base64 UTF-8 (no stdin, so no console code page can
+// alter it) and reports parser errors only; nothing is executed.
+func powershellParseCommand(script string) string {
+	b64 := base64.StdEncoding.EncodeToString([]byte(script))
+	return "$s=[Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('" + b64 + "'));$t=$null;$e=$null;[void][System.Management.Automation.Language.Parser]::ParseInput($s,[ref]$t,[ref]$e);if($e -and $e.Count){$e|ForEach-Object{$_.Message};exit 2};exit 0"
+}
 
 // CheckSyntaxFor parses a script for a dialect without running it. cmd.exe has
 // no parse-only mode, so cmd scripts are only checked for emptiness here and rely on review.
@@ -252,8 +264,19 @@ func CheckSyntaxFor(ctx context.Context, d domains.Shell, script string) error {
 		if bin == "" {
 			return fmt.Errorf("PowerShell unavailable")
 		}
-		cmd = exec.CommandContext(ctx, bin, "-NoLogo", "-NoProfile", "-NonInteractive", "-Command", powershellParse)
+		if len(script) > maxPowerShellScript {
+			return fmt.Errorf("PowerShell step exceeds %d bytes; split it into smaller steps", maxPowerShellScript)
+		}
+		cmd = exec.CommandContext(ctx, bin, "-NoLogo", "-NoProfile", "-NonInteractive", "-OutputFormat", "Text", "-EncodedCommand", encodePowerShell(powershellParseCommand(script)))
 		cmd.Env = scriptEnvironment()
+		cmd.Stdin = nil
+		var out bounded
+		cmd.Stdout = &out
+		cmd.Stderr = &out
+		if e := cmd.Run(); e != nil {
+			return fmt.Errorf("%s syntax check failed: %s", d.Label(), clean(out.String(), 220))
+		}
+		return nil
 	case domains.ShellCmd:
 		return nil
 	default:

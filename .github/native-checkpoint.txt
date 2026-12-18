@@ -1,1 +1,1 @@
-native acceptance rerun: standard-user env, macos-latest #30
+native acceptance run 3: powershell output, native inspect, test portability #30

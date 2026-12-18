@@ -2,6 +2,7 @@ package infrastructures
 
 import (
 	"context"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -58,7 +59,11 @@ func TestPowerShellRun(t *testing.T) {
 	if r := sh.Run(ctx, "Get-Item /definitely/not/here"); r.Exit == 0 {
 		t.Fatalf("non-terminating error must fail (ErrorActionPreference=Stop): %+v", r)
 	}
-	if r := sh.Run(ctx, "bash -c 'exit 7'"); r.Exit != 7 {
+	native := "sh -c 'exit 7'"
+	if runtime.GOOS == "windows" {
+		native = "cmd /c exit 7"
+	}
+	if r := sh.Run(ctx, native); r.Exit != 7 {
 		t.Fatalf("native exit code not propagated: %+v", r)
 	}
 	if r := sh.Run(ctx, "if ("); r.Exit != 2 || !strings.Contains(r.Output, "syntax") {
@@ -119,5 +124,57 @@ func TestCmdIsWindowsOnly(t *testing.T) {
 	}
 	if r := (Shell{Dialect: domains.ShellCmd}).Run(context.Background(), "ver"); r.Exit == 0 {
 		t.Fatalf("cmd must not run off Windows: %+v", r)
+	}
+}
+
+func TestPowerShellSyntaxCheckKeepsNonAsciiIntact(t *testing.T) {
+	needShell(t, domains.ShellPowerShell)
+	ctx := context.Background()
+	// Typographic quotes are string delimiters in PowerShell; they must reach the parser unmangled.
+	if e := CheckSyntaxFor(ctx, domains.ShellPowerShell, "Write-Output “già fatto”"); e != nil {
+		t.Fatal(e)
+	}
+	if e := CheckSyntaxFor(ctx, domains.ShellPowerShell, "Write-Output “già fatto"); e == nil {
+		t.Fatal("an unterminated typographic string must be reported")
+	}
+}
+
+func TestPowerShellRefusesScriptsBeyondTheCommandLineLimit(t *testing.T) {
+	needShell(t, domains.ShellPowerShell)
+	big := "Write-Output '" + strings.Repeat("x", maxPowerShellScript) + "'"
+	if e := CheckSyntaxFor(context.Background(), domains.ShellPowerShell, big); e == nil || !strings.Contains(e.Error(), "exceeds") {
+		t.Fatalf("%v", e)
+	}
+	if r := (Shell{Dialect: domains.ShellPowerShell}).Run(context.Background(), big); r.Exit == 0 {
+		t.Fatalf("%+v", r)
+	}
+}
+
+func TestPowerShellOutputIsPlainText(t *testing.T) {
+	needShell(t, domains.ShellPowerShell)
+	r := (Shell{Dialect: domains.ShellPowerShell}).Run(context.Background(), "Write-Progress -Activity x -Status y; Write-Output done")
+	if r.Exit != 0 || strings.Contains(r.Output, "CLIXML") || strings.TrimSpace(r.Output) != "done" {
+		t.Fatalf("progress records must not pollute output: %+v", r)
+	}
+}
+
+func TestInspectCommandsAreFixedAndReadOnly(t *testing.T) {
+	kinds := []string{"services", "processes", "ports", "containers", "disks"}
+	for _, goos := range []string{"linux", "darwin", "windows"} {
+		for _, kind := range kinds {
+			name, args, ok := inspectCommand(goos, kind)
+			if !ok || name == "" {
+				t.Errorf("%s/%s has no diagnostic", goos, kind)
+			}
+			joined := strings.ToLower(strings.Join(args, " "))
+			for _, bad := range []string{"remove-", "stop-", "set-", "kill", "restart", "delete", "start-"} {
+				if strings.Contains(joined, bad) {
+					t.Errorf("%s/%s is not read-only: %s", goos, kind, joined)
+				}
+			}
+		}
+		if _, _, ok := inspectCommand(goos, "processes; reboot"); ok {
+			t.Errorf("%s accepted an arbitrary kind", goos)
+		}
 	}
 }

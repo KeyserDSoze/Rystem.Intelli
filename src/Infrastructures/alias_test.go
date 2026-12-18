@@ -10,7 +10,7 @@ import (
 )
 
 func TestEnsureAlias(t *testing.T){
- d:=t.TempDir();exe:=filepath.Join(d,"intelli")
+ d,e:=filepath.EvalSymlinks(t.TempDir());if e!=nil{t.Fatal(e)};exe:=filepath.Join(d,"intelli")
  if e:=os.WriteFile(exe,[]byte("binary"),0755);e!=nil{t.Fatal(e)}
  created,e:=EnsureAlias(exe);alias:=filepath.Join(d,"rystem")
  if e!=nil||created!=alias{t.Fatal(created,e)}

@@ -11,18 +11,12 @@ import (
 )
 // Inspect exposes bounded, fixed argument diagnostics, never arbitrary shell.
 func Inspect(ctx context.Context,kind string)(string,error){
- var name string;var args []string
- switch kind{
- case "services":name="systemctl";args=[]string{"list-units","--type=service","--all","--no-pager","--no-legend","--plain"}
- case "processes":name="ps";args=[]string{"-eo","pid,comm,pcpu,pmem","--sort=-pcpu"}
- case "ports":name="ss";args=[]string{"-lntu"}
- case "containers":name="docker";args=[]string{"--host","unix:///var/run/docker.sock","ps","--format","{{.Names}} {{.Image}} {{.Status}}"}
- case "disks":name="lsblk";args=[]string{"-o","NAME,SIZE,TYPE,MOUNTPOINTS"}
- default:return "",fmt.Errorf("unknown diagnostic; use services, processes, ports, containers or disks")
- }
- bin:=fixedBin(name);if bin==""{return "",fmt.Errorf("%s unavailable",name)}
+ name,args,ok:=inspectCommand(runtimeGOOS(),kind)
+ if !ok{return "",fmt.Errorf("unknown diagnostic; use services, processes, ports, containers or disks")}
+ bin:=diagnosticBin(name);if bin==""{return "",fmt.Errorf("%s unavailable",name)}
  ctx,cancel:=context.WithTimeout(ctx,8*time.Second);defer cancel()
  cmd:=exec.CommandContext(ctx,bin,args...);cmd.Env=[]string{"PATH=/usr/bin:/bin:/usr/sbin:/sbin","LANG=C","LC_ALL=C"}
+ if runtimeGOOS()!="linux"{cmd.Env=scriptEnvironment()}
  var out headBuffer;out.limit=64<<10;cmd.Stdout=&out;cmd.Stderr=&out;configureCancellation(cmd,true)
  if e:=cmd.Run();e!=nil{return "",fmt.Errorf("%s: %s",name,clean(out.String(),300))}
  return name+" output:\n"+headLines(out.String(),30,2400),nil

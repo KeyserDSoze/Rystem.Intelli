@@ -4,6 +4,7 @@ import (
  "context"
  "os"
  "path/filepath"
+ "runtime"
  "strings"
  "testing"
  "time"
@@ -62,7 +63,7 @@ func TestRealSandboxIsolation(t *testing.T){
 func TestDiagnosticsAndCgroup(t *testing.T){
  if _,e:=Inspect(context.Background(),"processes; false");e==nil{t.Fatal("arbitrary inspection accepted")}
  if fixedBin("ps")!=""{if s,e:=Inspect(context.Background(),"processes");e!=nil||!strings.Contains(s,"PID"){t.Fatal(s,e)}}
- if s:=cgroupSummary();!strings.HasPrefix(s,"Cgroup v2"){t.Fatal(s)}
+ if runtime.GOOS=="linux"{if s:=cgroupSummary();!strings.HasPrefix(s,"Cgroup v2"){t.Fatal(s)}}
 }
 func TestInstalledNativePackageCheck(t *testing.T){
  if fixedBin("dpkg-query")==""{t.Skip("Debian-family only")}
