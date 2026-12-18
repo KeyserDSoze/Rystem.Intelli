@@ -50,6 +50,8 @@ func atomicWrite(path string,data []byte)error{
 }
 func writeJSON(path string,v any)error{b,e:=json.Marshal(v);if e!=nil{return e};return atomicWrite(path,append(b,'\n'))}
 func privateRead(path string,max int64)([]byte,error){
+ // O_NOFOLLOW does not exist on Windows, so links are refused by an explicit check there too.
+ if l,e:=os.Lstat(path);e==nil&&l.Mode()&os.ModeSymlink!=0{return nil,fmt.Errorf("not a private regular file")}
  f,e:=os.OpenFile(path,os.O_RDONLY|openNoFollow|openNonBlock,0);if e!=nil{return nil,e};defer f.Close()
  st,e:=f.Stat();if e!=nil{return nil,e}
  if !ownedByCurrentUser(st)||!st.Mode().IsRegular()||!privateMode(st.Mode()){return nil,fmt.Errorf("not a private regular file")}
