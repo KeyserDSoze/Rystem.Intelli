@@ -1,0 +1,23 @@
+name: rystem-intelli
+version: '0.0.0'
+summary: Local-first Linux administration agent
+description: |
+  Intelli turns natural-language requests into reviewed or automatically
+  executed Bash plans with local machine context and a small local model.
+  The runtime and model weights are configured separately by the user.
+base: core24
+confinement: classic
+grade: stable
+architectures:
+  - amd64
+apps:
+  intelli:
+    command: bin/intelli
+  rystem:
+    command: bin/intelli
+parts:
+  intelli:
+    plugin: dump
+    source: stage
+    organize:
+      intelli: bin/intelli

@@ -1,0 +1,31 @@
+# npm and Snap distribution
+
+These channels wrap the existing Linux release binaries. They do not bundle the local llama.cpp runtime or model weights. Both AMD64 and ARM64 are supported; Windows and macOS are not.
+
+## npm
+
+The `rystem-intelli` package exposes both `intelli` and `rystem` commands. It downloads the matching GitHub release archive on install and checks its SHA-256 against the release manifest.
+
+Each GitHub release includes `rystem-intelli-0.0.N.tgz`. For the first publication, download that asset and publish it from a machine where the package owner is logged into npm:
+
+```sh
+npm publish rystem-intelli-0.0.N.tgz --access public
+```
+
+npm requires the package to exist before its trusted publisher can be configured. After that first publish, configure npm's trusted publisher for the exact workflow `.github/workflows/publish-npm.yml` in this repository. Then use Actions > Publish npm package and enter a published version. The workflow uses GitHub OIDC; no long-lived npm token is stored in GitHub. Run it within two days of setting up the publisher, since npm expires an unvalidated publisher configuration.
+
+## Snap Store
+
+The Snap package is named `rystem-intelli` and defines the `intelli` and `rystem` commands. Its confinement is `classic`, because the CLI needs to inspect and administer arbitrary host files and run reviewed host shell commands. Canonical must approve classic confinement for this snap before the Store will accept publication.
+
+The workflow can build and save AMD64 and ARM64 snap artifacts without Store credentials. After the classic approval, create a restricted Store login for this package and the `edge` channel:
+
+```sh
+snapcraft export-login --snaps=rystem-intelli --channels=edge --acls package_access,package_push,package_update,package_release snapcraft-login.txt
+```
+
+Add the contents of `snapcraft-login.txt` as the GitHub Actions repository secret `SNAPCRAFT_STORE_CREDENTIALS`, then run Actions > Build and publish Snap with a published version. With the secret configured, the workflow uploads each architecture to the Store's `edge` channel. Test it there before promoting a revision to `candidate` or `stable`.
+
+## Release flow
+
+The release workflow creates the npm tarball alongside the existing Linux release assets. npm publication and Snap Store upload are separate manual workflows so an account setup or Store review cannot fail or block the existing GitHub, DEB/RPM and APT release. Snap workflows always build artifacts; Store publication is skipped when the Store credential secret is absent.

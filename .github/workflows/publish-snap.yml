@@ -1,0 +1,63 @@
+name: Build and publish Snap
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Published GitHub release version without the v prefix (for example 0.0.14)
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - architecture: amd64
+            snap_architecture: amd64
+            runner: ubuntu-24.04
+          - architecture: arm64
+            snap_architecture: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download and verify published release binary
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+          ARCHITECTURE: ${{ matrix.architecture }}
+          SNAP_ARCHITECTURE: ${{ matrix.snap_architecture }}
+        run: |
+          [[ "$VERSION" =~ ^0\.0\.(0|[1-9][0-9]{0,8})$ ]]
+          mkdir -p "$RUNNER_TEMP/release" snap/stage
+          gh release download "v$VERSION" --pattern "intelli-$VERSION-linux-$ARCHITECTURE.tar.gz" --pattern SHA256SUMS --dir "$RUNNER_TEMP/release"
+          (cd "$RUNNER_TEMP/release" && sha256sum --strict -c SHA256SUMS --ignore-missing)
+          tar -xzf "$RUNNER_TEMP/release/intelli-$VERSION-linux-$ARCHITECTURE.tar.gz" -C snap/stage intelli
+          sed -i "s/version: '0.0.0'/version: '$VERSION'/; s/  - amd64/  - $SNAP_ARCHITECTURE/" snap/snapcraft.yaml
+          install -m 0755 snap/stage/intelli snap/stage/intelli.tmp
+          mv snap/stage/intelli.tmp snap/stage/intelli
+      - name: Pack snap
+        id: pack
+        uses: canonical/craft-actions/snapcraft/pack@v1
+        with:
+          path: snap
+      - name: Save snap artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: rystem-intelli-snap-${{ matrix.architecture }}
+          path: ${{ steps.pack.outputs.snaps }}
+          if-no-files-found: error
+      - name: Publish to the Snap Store edge channel
+        env:
+          SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
+          SNAP_FILES: ${{ steps.pack.outputs.snaps }}
+        run: |
+          if [[ -z "$SNAPCRAFT_STORE_CREDENTIALS" ]]; then
+            echo "SNAPCRAFT_STORE_CREDENTIALS is not set; the snap was built and saved as a workflow artifact only."
+            exit 0
+          fi
+          for snap_file in $SNAP_FILES; do
+            snapcraft upload --release=edge "$snap_file"
+          done

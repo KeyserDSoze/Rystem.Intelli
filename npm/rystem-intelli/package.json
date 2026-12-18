@@ -1,0 +1,31 @@
+{
+  "name": "rystem-intelli",
+  "version": "0.0.0",
+  "description": "Local-first Linux administration agent with a small local AI model",
+  "license": "UNLICENSED",
+  "homepage": "https://github.com/KeyserDSoze/Rystem.Intelli",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/KeyserDSoze/Rystem.Intelli.git"
+  },
+  "bugs": {
+    "url": "https://github.com/KeyserDSoze/Rystem.Intelli/issues"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "os": ["linux"],
+  "cpu": ["x64", "arm64"],
+  "bin": {
+    "intelli": "bin/intelli.js",
+    "rystem": "bin/intelli.js"
+  },
+  "files": [
+    "bin/intelli.js",
+    "scripts/install.js",
+    "README.md"
+  ],
+  "scripts": {
+    "postinstall": "node scripts/install.js"
+  }
+}

@@ -56,6 +56,12 @@ jobs:
           grep -q "RAM:" /tmp/intelli-doctor.txt
           grep -q "Installed package database:" /tmp/intelli-doctor.txt
           (cd dist && sha256sum -c SHA256SUMS)
+      - name: Build versioned npm package archive
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          npm --prefix npm/rystem-intelli version "$VERSION" --no-git-tag-version --allow-same-version
+          npm pack ./npm/rystem-intelli --pack-destination dist
       - name: Install pinned package builder and inspection tools
         run: |
           mkdir -p "$RUNNER_TEMP/nfpm-bin"
@@ -75,7 +81,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.version.outputs.version }}
         run: |
-          gh release create "v$VERSION" dist/*.tar.gz dist/SHA256SUMS dist/*.deb dist/*.rpm dist/SHA256SUMS.packages --target "$GITHUB_SHA" --title "Intelli v$VERSION (experimental)" --generate-notes --prerelease
+          gh release create "v$VERSION" dist/*.tar.gz dist/SHA256SUMS dist/*.deb dist/*.rpm dist/SHA256SUMS.packages dist/rystem-intelli-"$VERSION".tgz --target "$GITHUB_SHA" --title "Intelli v$VERSION (experimental)" --generate-notes --prerelease
   apt:
     needs: release
     uses: ./.github/workflows/apt-pages.yml
