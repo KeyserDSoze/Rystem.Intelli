@@ -4,7 +4,7 @@ The APT channel is hosted at https://keyserdsoze.github.io/Rystem.Intelli/apt/
 and distributes the same DEBs as GitHub Releases (AMD64 and ARM64). It is
 not an Ubuntu PPA, a stable channel or a certification of local inference.
 See the [deployment workflow](https://github.com/KeyserDSoze/Rystem.Intelli/actions/workflows/apt-pages.yml)
-and use the endpoint only after a successful deployment and live smoke check.
+The initial [deployment and both live architecture checks](https://github.com/KeyserDSoze/Rystem.Intelli/actions/runs/50277962088) succeeded for v0.0.13.
 
 ## Enroll once on Ubuntu or Debian
 
@@ -17,7 +17,11 @@ curl -fsSLo rystem-intelli.asc https://keyserdsoze.github.io/Rystem.Intelli/apt/
 gpg --show-keys --with-fingerprint rystem-intelli.asc
 ```
 
-Compare the full displayed fingerprint with the maintainer's independently
+The initial deployment verified this public signing fingerprint:
+
+`0D81D2CD4FC87C7E8350641097666B767B93B805`
+
+Compare the full displayed fingerprint with this value and the maintainer's independently
 confirmed fingerprint before trusting this key. The site's fingerprint.txt
 is a convenience, not an independent trust channel. Do not install a key if
 it does not match. After verification:

@@ -1,6 +1,6 @@
 # 0013 — Signed APT channel on GitHub Pages
 
-Status: experimental candidate (#27, parent #6), pending live acceptance.
+Status: experimental, accepted for v0.0.13 (#27, parent #6; checkpoint 50277962088).
 
 Reuse the published, checksum-verified DEBs rather than rebuilding the CLI.
 Keep numeric experimental releases from v0.0.13 onward and per-architecture
