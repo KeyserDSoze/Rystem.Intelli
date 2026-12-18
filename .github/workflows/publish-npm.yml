@@ -27,10 +27,10 @@ jobs:
           [[ "$VERSION" =~ ^0\.0\.(0|[1-9][0-9]{0,8})$ ]]
           mkdir -p "$RUNNER_TEMP/npm-package"
           gh release download "v$VERSION" --pattern "rystem-intelli-$VERSION.tgz" --dir "$RUNNER_TEMP/npm-package"
-      - name: Publish with npm trusted publishing
-        working-directory: ${{ runner.temp }}/npm-package
-        env:
-          VERSION: ${{ inputs.version }}
+          mkdir -p "$RUNNER_TEMP/npm-staging"
+          tar -xzf "$RUNNER_TEMP/npm-package/rystem-intelli-$VERSION.tgz" --strip-components=1 -C "$RUNNER_TEMP/npm-staging"
+      - name: Stage package for human review
+        working-directory: ${{ runner.temp }}/npm-staging
         run: |
           npm install --global npm@latest
-          npm publish "rystem-intelli-$VERSION.tgz" --provenance --access public
+          npm stage publish

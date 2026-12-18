@@ -14,8 +14,13 @@
   "engines": {
     "node": ">=18"
   },
-  "os": ["linux"],
-  "cpu": ["x64", "arm64"],
+  "os": [
+    "linux"
+  ],
+  "cpu": [
+    "x64",
+    "arm64"
+  ],
   "bin": {
     "intelli": "bin/intelli.js",
     "rystem": "bin/intelli.js"
@@ -23,9 +28,13 @@
   "files": [
     "bin/intelli.js",
     "scripts/install.js",
-    "README.md"
+    "README.md",
+    "DISCLOSURE"
   ],
   "scripts": {
     "postinstall": "node scripts/install.js"
+  },
+  "contentPolicy": {
+    "class": "dual-use"
   }
 }

@@ -1,0 +1,3 @@
+# Dual-use content disclosure
+
+Rystem Intelli is a local Linux system-administration assistant. It can inspect host state and produce Bash commands, and its normal guided mode asks the user to approve commands before executing them. It is intended for legitimate administration of systems the user owns or is authorized to manage. The package does not hide its behavior, persist access, or target third-party systems. It does not include runtime model weights; the user selects and configures a local model. Use on production systems is not recommended while the project remains experimental.
