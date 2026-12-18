@@ -1,0 +1,42 @@
+name: rystem-intelli
+arch: ${PACKAGE_ARCH}
+platform: linux
+version: ${PACKAGE_VERSION}
+release: "1"
+section: utils
+priority: optional
+maintainer: "Rystem.Intelli maintainers <40713438+KeyserDSoze@users.noreply.github.com>"
+vendor: Rystem.Intelli
+homepage: https://github.com/KeyserDSoze/Rystem.Intelli
+description: |
+  Experimental local-first Linux administration agent.
+  The CLI and user-space runtime installer are packaged; models and the
+  llama.cpp runtime are configured separately by the invoking user.
+# No license is currently declared in the repository. Do not invent one.
+license: NOASSERTION
+depends:
+  - bash
+  - ca-certificates
+  - curl
+  - coreutils
+  - findutils
+  - tar
+contents:
+  - src: ${PACKAGE_SOURCE}/intelli
+    dst: /usr/bin/intelli
+    expand: true
+    file_info:
+      mode: 0755
+  - src: /usr/bin/intelli
+    dst: /usr/bin/rystem
+    type: symlink
+  - src: ${PACKAGE_SOURCE}/setup-runtime.sh
+    dst: /usr/bin/intelli-setup-runtime
+    expand: true
+    file_info:
+      mode: 0755
+  - src: ${PACKAGE_SOURCE}/README.md
+    dst: /usr/share/doc/rystem-intelli/README.md
+    expand: true
+    file_info:
+      mode: 0644

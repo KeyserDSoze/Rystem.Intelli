@@ -11,3 +11,21 @@ Release archives include setup-runtime.sh. The optional install.sh --with-runtim
 Standalone scripts/get-intelli.sh installs the latest numeric published release or an explicit tag (v0.0.5+), verifies checksums, and invokes the packaged runtime installer. Optional --deps and --setup are explicit. Existing installations use intelli update.
 
 Fixed recipes pin application versions independently of the CLI. Update pins deliberately with upstream verification and rerun the recipe acceptance workflow.
+
+## Native DEB/RPM assets (#26)
+
+The same release job packages the checked Linux tarballs with nFPM pinned at
+v2.49.2 and uploads four system packages plus SHA256SUMS.packages alongside
+the unchanged archive assets and SHA256SUMS. Both package formats are checked
+for architectures, metadata, exact payloads, executable modes, the alias,
+no maintainer scripts and native binary version; a disposable Ubuntu/Fedora
+container install/remove smoke runs before publishing on the release runner.
+The separate Linux package checkpoint workflow exercises package builds and
+install/remove on native amd64 and arm64 runners without publishing.
+Dispatch it manually or explicitly change .github/package-checkpoint.txt.
+No ordinary push publishes packages. See [native Linux packages](linux-packages.md).
+
+The packages are experimental, including the RPM package; this does not
+certify model or runtime support on additional distros. Github Releases
+is the only package distribution endpoint for now. A signed public APT
+repository is separate work.

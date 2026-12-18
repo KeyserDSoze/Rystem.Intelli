@@ -17,6 +17,19 @@ Experimental local-first Linux administration agent. Turn natural-language reque
 
 Linux AMD64 (x86_64) or ARM64 (aarch64), a normal user account, Bash, Internet access for the initial download, and a CPU build of llama.cpp. Ubuntu 24.04 LTS is recommended for the first trial. A dedicated GPU, Python, Go and an API subscription are not required to run the released CLI. Allow several GB of free disk space for the runtime, build files and model; 4 GB of available RAM is a practical starting point, not a measured minimum. The runtime installer downloads a pinned official CPU build; the runtime and model weights are not embedded in the Intelli release.
 
+## Native Linux packages (experimental)
+
+Releases containing native packages offer DEB and RPM for both Linux
+architectures. The package name is `rystem-intelli`; it provides both
+`intelli` and `rystem`. Download the matching release asset and
+`SHA256SUMS.packages`, verify the checksum, and install the local file
+with APT or DNF. The packaged `intelli-setup-runtime` helper is run
+separately as a normal user before `intelli setup` on Ubuntu 24.04.
+Use package-manager upgrades instead of `intelli update` for these
+system-owned installations. See [native Linux packages](docs/linux-packages.md)
+for exact commands, migration, scope and limitations. No public APT
+repository is configured yet.
+
 ## Quick installer (Ubuntu 24.04 / WSL 2)
 
 Review and run the standalone installer, which chooses the highest numeric published release (including prereleases), verifies the checksum and installs the pinned CPU runtime. No clone is required. The optional --deps explicitly installs Ubuntu/Debian prerequisites via APT; --setup starts interactive model selection. Existing Intelli binaries are not overwritten.

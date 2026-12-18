@@ -1,0 +1,40 @@
+name: Linux package checkpoint
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/package-checkpoint.txt']
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+          - runner: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Install pinned package builder and inspection tools
+        run: |
+          mkdir -p "$RUNNER_TEMP/nfpm-bin"
+          GOBIN="$RUNNER_TEMP/nfpm-bin" GOTOOLCHAIN=auto go install github.com/goreleaser/nfpm/v2/cmd/nfpm@v2.49.2
+          echo "$RUNNER_TEMP/nfpm-bin" >> "$GITHUB_PATH"
+          sudo apt-get update -q
+          sudo apt-get install -y rpm rpm2cpio cpio
+      - name: Build and test candidate packages (no publishing)
+        env:
+          VERSION_OVERRIDE: 0.0.0
+        run: |
+          go vet ./...
+          go test ./...
+          bash scripts/build.sh
+          bash scripts/package-linux.sh "$VERSION_OVERRIDE"
+          bash scripts/smoke-packages.sh "$VERSION_OVERRIDE"
+          bash scripts/smoke-package-install.sh "$VERSION_OVERRIDE"

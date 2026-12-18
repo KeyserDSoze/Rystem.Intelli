@@ -177,3 +177,18 @@ update from v0.0.11 -> 0.0.12 with `rystem` created in the same run; from v0.0.1
 after a second update; the 124-line help includes ANSWERS and `--no-summary`. The full four-profile
 benchmark and the integration workflow were not re-run for v0.0.12 (they are not release gates; the
 last recorded results are from v0.0.11).
+
+## Native Linux packages (#26)
+
+Use the explicit Linux package checkpoint (or update .github/package-checkpoint.txt)
+to verify DEB and RPM artifacts without publishing; native runners exercise
+both amd64 and arm64. scripts/package-linux.sh consumes verified tarballs
+and the existing release version, with nFPM v2.49.2.
+scripts/smoke-packages.sh verifies both architectures, metadata, exact
+payloads, absence of maintainer scripts, alias and checksums, and executes
+the native binary version. scripts/smoke-package-install.sh uses disposable
+Ubuntu 24.04 and Fedora 44 containers to install, invoke both commands as
+a normal user, and remove the package. The release workflow repeats these
+checks (native AMD64) before publishing. No runtime/model downloads or
+generated commands are part of package tests. Record actual runs and
+limitations in #26 before claiming acceptance.

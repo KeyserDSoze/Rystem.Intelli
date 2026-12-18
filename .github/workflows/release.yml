@@ -56,9 +56,23 @@ jobs:
           grep -q "RAM:" /tmp/intelli-doctor.txt
           grep -q "Installed package database:" /tmp/intelli-doctor.txt
           (cd dist && sha256sum -c SHA256SUMS)
+      - name: Install pinned package builder and inspection tools
+        run: |
+          mkdir -p "$RUNNER_TEMP/nfpm-bin"
+          GOBIN="$RUNNER_TEMP/nfpm-bin" GOTOOLCHAIN=auto go install github.com/goreleaser/nfpm/v2/cmd/nfpm@v2.49.2
+          echo "$RUNNER_TEMP/nfpm-bin" >> "$GITHUB_PATH"
+          sudo apt-get update -q
+          sudo apt-get install -y rpm rpm2cpio cpio
+      - name: Build and verify native Linux packages
+        env:
+          PACKAGE_VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          bash scripts/package-linux.sh "$PACKAGE_VERSION"
+          bash scripts/smoke-packages.sh "$PACKAGE_VERSION"
+          bash scripts/smoke-package-install.sh "$PACKAGE_VERSION"
       - name: Publish GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.version.outputs.version }}
         run: |
-          gh release create "v$VERSION" dist/*.tar.gz dist/SHA256SUMS --target "$GITHUB_SHA" --title "Intelli v$VERSION (experimental)" --generate-notes --prerelease
+          gh release create "v$VERSION" dist/*.tar.gz dist/SHA256SUMS dist/*.deb dist/*.rpm dist/SHA256SUMS.packages --target "$GITHUB_SHA" --title "Intelli v$VERSION (experimental)" --generate-notes --prerelease
