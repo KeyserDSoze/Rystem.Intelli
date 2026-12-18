@@ -453,3 +453,7 @@ Published [v0.0.12](https://github.com/KeyserDSoze/Rystem.Intelli/releases/tag/v
 complete generated `--help`, English-only confirmations, streamed summary and the waiting line (#25).
 Verified on the published assets as a non-root user: `intelli update` from v0.0.11 installs 0.0.12 and
 creates `rystem` in one step; from v0.0.10 the first update installs 0.0.12 and a second one creates it.
+
+## License
+
+[The Unlicense](LICENSE): public domain, use it for any purpose. SPDX: `Unlicense`.
