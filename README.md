@@ -43,7 +43,7 @@ intelli --version
 Or install from the Snap Store:
 
 ```bash
-sudo snap install rystem-intelli --classic
+sudo snap install rystem-intelli --classic --channel=edge
 intelli --version
 ```
 
