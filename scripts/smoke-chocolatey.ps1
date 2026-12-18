@@ -15,7 +15,7 @@ New-Item -ItemType Directory -Path $release, $packages | Out-Null
 try {
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     foreach ($version in @('0.0.1', '0.0.2')) {
-        $asset = "intelli-$version-windows-amd64.zip"
+        $asset = "intelli-$version-windows-native-amd64.zip"
         $archive = Join-Path $release $asset
         [IO.Compression.ZipFile]::CreateFromDirectory($LauncherDirectory, $archive, [IO.Compression.CompressionLevel]::Optimal, $false)
         $hash = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant()

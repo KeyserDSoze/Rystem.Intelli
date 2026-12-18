@@ -16,6 +16,8 @@ jobs:
           go-version-file: go.mod
           cache: false
       - run: for script in scripts/*.sh; do bash -n "$script"; done
+      - name: Install Zsh so the Zsh dialect tests run (pwsh is preinstalled)
+        run: sudo apt-get update && sudo apt-get install -y zsh
       - run: go vet ./...
       - run: go test ./...
       - run: bash scripts/smoke-operations.sh
@@ -25,6 +27,16 @@ jobs:
       - run: bash scripts/smoke-install.sh
       - run: bash scripts/smoke-prompts.sh
       - run: bash scripts/build.sh
+      - name: Native archives exist for every platform
+        run: |
+          v="$(cat VERSION)"
+          for arch in amd64 arm64; do
+            tar -tzf "dist/intelli-$v-darwin-$arch.tar.gz" | grep -qx intelli
+            unzip -l "dist/intelli-$v-windows-native-$arch.zip" | grep -q ' intelli.exe$'
+            unzip -l "dist/intelli-$v-windows-native-$arch.zip" | grep -q ' rystem.exe$'
+            unzip -l "dist/intelli-$v-windows-$arch.zip" | grep -q ' intelli.exe$'
+          done
+          (cd dist && sha256sum --strict -c SHA256SUMS)
       - run: |
           tar -xzf dist/intelli-$(cat VERSION)-linux-amd64.tar.gz -C /tmp
           test "$(/tmp/intelli --version)" = "$(cat VERSION)"
@@ -55,3 +67,6 @@ jobs:
           Copy-Item "$env:RUNNER_TEMP\intelli-amd64.exe" "$env:RUNNER_TEMP\launcher\intelli.exe"
           Copy-Item "$env:RUNNER_TEMP\intelli-amd64.exe" "$env:RUNNER_TEMP\launcher\rystem.exe"
           ./scripts/smoke-chocolatey.ps1 -LauncherDirectory "$env:RUNNER_TEMP\launcher"
+      - name: WinGet manifest generation and checksum gate
+        shell: pwsh
+        run: ./scripts/smoke-winget-manifest.ps1

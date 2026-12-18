@@ -45,7 +45,7 @@ func serverArgs(id string,port int,token string,offline,verbose bool)[]string{
 }
 func startModel(ctx context.Context,name string,offline,verbose bool)(*LocalModel,error){
  id,ok:=Models[name];if !ok{return nil,fmt.Errorf("unknown model")}
- bin,e:=exec.LookPath("llama-server");if e!=nil{return nil,fmt.Errorf("install llama-server from llama.cpp and add it to PATH: %w",e)}
+ bin,e:=FindServer();if e!=nil{return nil,e}
  l,e:=net.Listen("tcp","127.0.0.1:0");if e!=nil{return nil,e};port:=l.Addr().(*net.TCPAddr).Port;l.Close()
  var key [32]byte;if _,e=rand.Read(key[:]);e!=nil{return nil,e}
  token:=hex.EncodeToString(key[:]);url:=fmt.Sprintf("http://127.0.0.1:%d",port)

@@ -8,6 +8,7 @@ import (
  "path/filepath"
  "os"
  "os/exec"
+ "runtime"
  "strings"
  "time"
  "github.com/KeyserDSoze/Rystem.Intelli/src/Business"
@@ -18,6 +19,7 @@ func failCheck(s string)domains.Result{return domains.Result{Exit:1,Output:s}}
 func (Checker)Check(ctx context.Context,c domains.Check)domains.Result{
  if !business.ValidCheck(c){return failCheck("invalid check")}
  if e:=ctx.Err();e!=nil{return failCheck(e.Error())}
+ if runtime.GOOS!="linux"{if r,ok:=nativeCheck(ctx,c);ok{return r}}
  switch c.Kind{
  case "command":
   // Match the fixed execution PATH, without executing arbitrary discovered programs.
@@ -32,8 +34,8 @@ func (Checker)Check(ctx context.Context,c domains.Check)domains.Result{
   req,e:=http.NewRequestWithContext(ctx,"GET","http://127.0.0.1:"+c.Target+"/",nil);if e!=nil{return failCheck("invalid loopback check")}
   r,e:=client.Do(req);if e!=nil{return failCheck("loopback HTTP unavailable")};defer r.Body.Close();_,_=io.Copy(io.Discard,io.LimitReader(r.Body,4096));if r.StatusCode<200||r.StatusCode>=300{return failCheck(fmt.Sprintf("loopback HTTP %d",r.StatusCode))};return domains.Result{Output:fmt.Sprintf("loopback HTTP %d",r.StatusCode)}
  case "node_version":
-  bin:=fixedBin("node");if bin==""{for _,p:=range []string{"/usr/local/bin/node",filepath.Join(os.Getenv("HOME"),".local","bin","node")}{if st,e:=os.Stat(p);e==nil&&st.Mode().IsRegular()&&st.Mode().Perm()&0111!=0{bin=p;break}}};if bin==""{return failCheck("Node.js unavailable")}
-  cctx,cancel:=context.WithTimeout(ctx,5*time.Second);defer cancel();cmd:=exec.CommandContext(cctx,bin,"--version");cmd.Env=[]string{"PATH=/usr/bin:/bin","LANG=C"};var out bounded;cmd.Stdout=&out;cmd.Stderr=&out;if e:=cmd.Run();e!=nil{return failCheck("Node.js version unavailable")};actual:=strings.TrimSpace(out.String());if _,e:=business.ParseVersion(actual);e!=nil{return failCheck("invalid Node.js version")};older,e:=business.IsNewer(c.Target,actual);if e!=nil||older{return failCheck("Node.js "+actual+" is below "+c.Target)};return domains.Result{Output:"Node.js "+actual+" meets minimum"}
+  bin:=fixedBin("node");if bin==""&&runtime.GOOS!="linux"{bin=nativeBin("node")};if bin==""{for _,p:=range []string{"/usr/local/bin/node",filepath.Join(os.Getenv("HOME"),".local","bin","node")}{if st,e:=os.Stat(p);e==nil&&st.Mode().IsRegular()&&st.Mode().Perm()&0111!=0{bin=p;break}}};if bin==""{return failCheck("Node.js unavailable")}
+  cctx,cancel:=context.WithTimeout(ctx,5*time.Second);defer cancel();cmd:=exec.CommandContext(cctx,bin,"--version");cmd.Env=[]string{"PATH=/usr/bin:/bin","LANG=C"};if runtime.GOOS!="linux"{cmd.Env=scriptEnvironment()};var out bounded;cmd.Stdout=&out;cmd.Stderr=&out;if e:=cmd.Run();e!=nil{return failCheck("Node.js version unavailable")};actual:=strings.TrimSpace(out.String());if _,e:=business.ParseVersion(actual);e!=nil{return failCheck("invalid Node.js version")};older,e:=business.IsNewer(c.Target,actual);if e!=nil||older{return failCheck("Node.js "+actual+" is below "+c.Target)};return domains.Result{Output:"Node.js "+actual+" meets minimum"}
  case "user_service":
   return runCheck(ctx,"systemctl",[]string{"--user","is-active","--",c.Target},func(s string)bool{return strings.TrimSpace(s)=="active"})
  case "service":

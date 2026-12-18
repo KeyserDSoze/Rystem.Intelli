@@ -1,0 +1,56 @@
+# GitHub's Windows runner is an elevated Administrator, and Intelli refuses to run elevated.
+# This script creates a temporary standard user, runs the native acceptance there, and removes it.
+param(
+    [Parameter(Mandatory = $true)][string]$Binaries,   # directory with intelli.exe and *.test.exe
+    [string]$Model = ''                                # when set, also run the real-model tests
+)
+$ErrorActionPreference = 'Stop'
+$Binaries = (Resolve-Path -LiteralPath $Binaries).Path
+$user = 'intellici'
+$bytes = New-Object byte[] 18
+[Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
+$plain = 'Aa1!' + [Convert]::ToBase64String($bytes).Replace('/', 'x').Replace('+', 'y')
+$secure = ConvertTo-SecureString $plain -AsPlainText -Force
+if (Get-LocalUser -Name $user -ErrorAction SilentlyContinue) { Remove-LocalUser -Name $user }
+New-LocalUser -Name $user -Password $secure -PasswordNeverExpires -AccountNeverExpires | Out-Null
+Add-LocalGroupMember -SID 'S-1-5-32-545' -Member $user   # Users, not Administrators
+$work = 'C:\intelli-ci'
+if (Test-Path $work) { Remove-Item -Recurse -Force $work }
+New-Item -ItemType Directory -Path $work | Out-Null
+Copy-Item -Path (Join-Path $Binaries '*') -Destination $work -Recurse
+icacls $work /grant "${user}:(OI)(CI)M" /T | Out-Null
+$credential = New-Object Management.Automation.PSCredential(".\$user", $secure)
+$exit = 0
+try {
+    $steps = @(
+        @{ name = 'version';  args = '/c "intelli.exe --version"' },
+        @{ name = 'doctor';   args = '/c "intelli.exe doctor"' },
+        @{ name = 'elevated-check'; args = '/c "whoami /groups | findstr /C:S-1-16-12288 && exit /b 1 || exit /b 0"' },
+        @{ name = 'unit-tests-infrastructures'; args = '/c "infrastructures.test.exe -test.v -test.count=1"' },
+        @{ name = 'unit-tests-cli'; args = '/c "cli.test.exe -test.v -test.count=1"' }
+    )
+    if ($Model) {
+        'y', 'y' | Set-Content -Path (Join-Path $work 'yes.txt')
+        Set-Content -Path (Join-Path $work 'setup.cmd') -Value "@echo off`r`nintelli.exe setup $Model < yes.txt"
+        Set-Content -Path (Join-Path $work 'real-model.cmd') -Value "@echo off`r`nset INTELLI_REAL_MODEL=$Model`r`ninfrastructures.test.exe -test.v -test.count=1 -test.timeout=25m `"-test.run=^(TestRealModelDryRun|TestCachedModelOffline|TestRealModelSummary)$`""
+        icacls $work /grant "${user}:(OI)(CI)M" /T | Out-Null
+        $steps += @{ name = 'setup'; args = '/c setup.cmd' }
+        $steps += @{ name = 'real-model'; args = '/c real-model.cmd' }
+    }
+    foreach ($step in $steps) {
+        $out = Join-Path $work "$($step.name).out.txt"
+        $err = Join-Path $work "$($step.name).err.txt"
+        Write-Output "::group::$($step.name)"
+        $p = Start-Process -FilePath "$env:SystemRoot\System32\cmd.exe" -ArgumentList $step.args -Credential $credential -LoadUserProfile -WorkingDirectory $work -RedirectStandardOutput $out -RedirectStandardError $err -Wait -PassThru
+        Get-Content $out -ErrorAction SilentlyContinue | Select-Object -Last 80
+        Get-Content $err -ErrorAction SilentlyContinue | Select-Object -Last 40
+        Write-Output "exit code: $($p.ExitCode)"
+        Write-Output '::endgroup::'
+        if ($p.ExitCode -ne 0) { $exit = 1; Write-Output "::error::step $($step.name) exited $($p.ExitCode)" }
+    }
+}
+finally {
+    Remove-LocalUser -Name $user -ErrorAction SilentlyContinue
+    Remove-Item -Recurse -Force $work -ErrorAction SilentlyContinue
+}
+exit $exit

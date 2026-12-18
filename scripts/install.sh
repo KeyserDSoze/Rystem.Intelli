@@ -11,4 +11,4 @@ alias_path="$HOME/.local/bin/rystem"
 if [[ -L "$alias_path" && "$(readlink -- "$alias_path")" == intelli ]]; then :
 elif [[ -e "$alias_path" || -L "$alias_path" ]]; then echo "Leaving existing $alias_path unchanged; the rystem command was not created" >&2
 else ln -s -- intelli "$alias_path"; fi
-echo 'Ensure ~/.local/bin is on PATH. Use intelli or rystem. If needed, run bash setup-runtime.sh, then intelli setup.'
+echo 'Ensure ~/.local/bin is on PATH. Use intelli or rystem. Then run intelli setup (macOS and Windows install the AI runtime there; on Linux you can also run bash setup-runtime.sh).'

@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Standalone first installation from the official release archive. No git checkout required.
 set -euo pipefail
-[[ "$(id -u)" != 0 && "$(uname -s)" == Linux ]] || { echo "Run on Linux as a normal user" >&2; exit 1; }
+[[ "$(id -u)" != 0 ]] || { echo "Run as a normal user" >&2; exit 1; }
+case "$(uname -s)" in Linux) os=linux ;; Darwin) os=darwin ;; *) echo "Run on Linux or macOS (Windows: scripts/install.ps1)" >&2; exit 1 ;; esac
 tag="";setup=0;deps=0
 while (($#)); do
   case "$1" in
@@ -13,12 +14,13 @@ while (($#)); do
   shift
 done
 if ((deps)); then
-  command -v apt-get >/dev/null || { echo "--deps currently supports Ubuntu/Debian only" >&2; exit 1; }
+  [[ "$os" == linux ]] && command -v apt-get >/dev/null || { echo "--deps currently supports Ubuntu/Debian only" >&2; exit 1; }
   sudo apt-get update
   sudo apt-get install -y curl ca-certificates jq libgomp1
   if apt-cache show libssl3t64 >/dev/null 2>&1; then sudo apt-get install -y libssl3t64; else sudo apt-get install -y libssl3; fi
 fi
-for cmd in curl sha256sum tar install awk jq; do command -v "$cmd" >/dev/null || { echo "Missing $cmd; on Ubuntu run with --deps" >&2; exit 1; }; done
+if command -v sha256sum >/dev/null; then sha256check() { sha256sum --strict -c "$1"; }; elif command -v shasum >/dev/null; then sha256check() { shasum -a 256 -c "$1"; }; else echo "Missing sha256sum or shasum" >&2; exit 1; fi
+for cmd in curl tar install awk jq; do command -v "$cmd" >/dev/null || { echo "Missing $cmd; on Ubuntu run with --deps, on macOS install it with Homebrew" >&2; exit 1; }; done
 case "$(uname -m)" in x86_64) arch=amd64 ;; aarch64|arm64) arch=arm64 ;; *) echo "Unsupported CPU architecture" >&2; exit 1 ;; esac
 if [[ -e "$HOME/.local/bin/intelli" || -L "$HOME/.local/bin/intelli" ]]; then
   echo "Intelli already installed; run intelli update or use the explicit bootstrap installer." >&2; exit 1
@@ -43,15 +45,21 @@ if [[ -z "$tag" ]]; then
 fi
 [[ "$tag" =~ ^v0\.0\.(0|[1-9][0-9]{0,8})$ ]] || { echo "No valid release tag" >&2; exit 1; }
 [[ "${tag##*.}" -ge 5 ]] || { echo "Standalone installer requires v0.0.5 or later" >&2; exit 1; }
-asset="intelli-${tag#v}-linux-$arch.tar.gz"
+asset="intelli-${tag#v}-$os-$arch.tar.gz"
 base="https://github.com/KeyserDSoze/Rystem.Intelli/releases/download/$tag"
 curl "${curl_args[@]}" "$base/$asset" -o "$tmp/$asset"
 curl "${curl_args[@]}" "$base/SHA256SUMS" -o "$tmp/SHA256SUMS"
 awk -v asset="$asset" '$2 == asset {print}' "$tmp/SHA256SUMS" > "$tmp/selected.sha256"
 [[ "$(wc -l < "$tmp/selected.sha256")" == 1 ]] || { echo "Missing or ambiguous checksum" >&2; exit 1; }
-(cd "$tmp" && sha256sum --strict -c selected.sha256)
-tar -xzf "$tmp/$asset" -C "$tmp" intelli install.sh setup-runtime.sh
-(cd "$tmp" && bash install.sh --with-runtime)
+(cd "$tmp" && sha256check selected.sha256)
+if [[ "$os" == linux ]]; then
+  tar -xzf "$tmp/$asset" -C "$tmp" intelli install.sh setup-runtime.sh
+  (cd "$tmp" && bash install.sh --with-runtime)
+else
+  # macOS installs the AI runtime from `intelli setup`.
+  tar -xzf "$tmp/$asset" -C "$tmp" intelli install.sh
+  (cd "$tmp" && bash install.sh)
+fi
 # Archives before v0.0.11 do not create the rystem command; add it the same safe way.
 alias_path="$HOME/.local/bin/rystem"
 if [[ -L "$alias_path" && "$(readlink -- "$alias_path")" == intelli ]]; then :

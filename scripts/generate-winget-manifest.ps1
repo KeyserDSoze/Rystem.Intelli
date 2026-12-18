@@ -2,7 +2,8 @@ param(
     [Parameter(Mandatory = $true)][string]$Version,
     [Parameter(Mandatory = $true)][string]$ReleaseDirectory,
     [Parameter(Mandatory = $true)][string]$OutputDirectory,
-    [Parameter(Mandatory = $true)][string]$License
+    [Parameter(Mandatory = $true)][string]$License,
+    [ValidateSet('Native', 'Wsl')][string]$Flavor = 'Native'
 )
 $ErrorActionPreference = 'Stop'
 if ($Version -notmatch '^0\.0\.(0|[1-9][0-9]{0,8})$') { throw 'Version must match 0.0.N.' }
@@ -15,7 +16,7 @@ if (-not (Test-Path -LiteralPath $sumsPath -PathType Leaf)) { throw 'Release SHA
 
 function Quote-Yaml([string]$Value) { return "'" + $Value.Replace("'", "''") + "'" }
 function Get-VerifiedAsset([string]$Architecture, [string]$AssetArchitecture) {
-    $asset = "intelli-$Version-windows-$AssetArchitecture.zip"
+    $asset = if ($Flavor -eq 'Native') { "intelli-$Version-windows-native-$AssetArchitecture.zip" } else { "intelli-$Version-windows-$AssetArchitecture.zip" }
     $archive = Join-Path $ReleaseDirectory $asset
     if (-not (Test-Path -LiteralPath $archive -PathType Leaf)) { throw "Release asset is missing: $asset" }
     $matching = @(
@@ -55,12 +56,15 @@ $installerLines = @($base.TrimEnd(), 'Installers:')
 foreach ($asset in $assets) {
     $installerLines += @(
         "- Architecture: $($asset.Architecture)",
-        '  InstallerType: portable',
+        '  InstallerType: zip',
+        '  NestedInstallerType: portable',
+        '  NestedInstallerFiles:',
+        '  - RelativeFilePath: intelli.exe',
+        '    PortableCommandAlias: intelli',
+        '  - RelativeFilePath: rystem.exe',
+        '    PortableCommandAlias: rystem',
         "  InstallerUrl: $($asset.Url)",
-        "  InstallerSha256: $($asset.Hash)",
-        '  Commands:',
-        '  - intelli',
-        '  - rystem'
+        "  InstallerSha256: $($asset.Hash)"
     )
 }
 $installerLines += @('ManifestType: installer', "ManifestVersion: $manifestVersion")
@@ -68,10 +72,10 @@ $localeLines = @(
     $base.TrimEnd(),
     'PackageLocale: en-US',
     'Publisher: Rystem.Intelli',
-    'PackageName: Rystem Intelli (WSL 2 launcher)',
+    $(if ($Flavor -eq 'Native') { 'PackageName: Rystem Intelli' } else { 'PackageName: Rystem Intelli (WSL 2 launcher)' }),
     "License: $(Quote-Yaml $License)",
-    'ShortDescription: Windows launcher for the Linux CLI in WSL 2.',
-    'Description: Requires WSL 2, an installed Ubuntu distribution, and the Linux Intelli CLI installed inside that distribution. Does not provide native Windows administration support or install WSL, Ubuntu, runtime, or AI models.',
+    $(if ($Flavor -eq 'Native') { 'ShortDescription: Local-first administration agent with intelli and rystem commands.' } else { 'ShortDescription: Windows launcher for the Linux CLI in WSL 2.' }),
+    $(if ($Flavor -eq 'Native') { 'Description: Native Windows build. Runs as a normal user, refuses to run elevated, and writes PowerShell or cmd scripts for review. The local AI runtime and model are downloaded by running intelli setup. Experimental.' } else { 'Description: Requires WSL 2, an installed Ubuntu distribution, and the Linux Intelli CLI installed inside that distribution. Does not provide native Windows administration support or install WSL, Ubuntu, runtime, or AI models.' }),
     'Tags:',
     '- administration',
     '- linux',

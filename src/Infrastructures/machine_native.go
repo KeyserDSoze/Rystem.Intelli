@@ -189,7 +189,7 @@ func darwinSnapshot(ctx context.Context) []string {
 	lines = append(lines, "RAM: "+ram, diskLine(), "Common executables found on PATH: "+toolsOnPath(darwinTools))
 	pkg := "Installed package database: unknown (not proof of absence)"
 	if _, e := exec.LookPath("brew"); e == nil {
-		pkg = "Package manager: Homebrew (installed list not enumerated; use brew list --versions to verify)"
+		pkg = "Installed package database: Homebrew present (list not enumerated; use brew list --versions to verify; not proof of absence)"
 	}
 	return append(lines, pkg, "Resource scope: host view via sysctl and vm_stat. Verify omitted packages and tools locally.")
 }
@@ -242,3 +242,5 @@ func nativeSnapshot(ctx context.Context) []string {
 	}
 	return []string{"OS: " + runtime.GOOS + " (unsupported platform); architecture: " + runtime.GOARCH}
 }
+
+func runtimeGOOS() string { return runtime.GOOS }

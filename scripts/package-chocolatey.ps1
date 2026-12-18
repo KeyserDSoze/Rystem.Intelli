@@ -1,7 +1,8 @@
 param(
     [Parameter(Mandatory = $true)][string]$Version,
     [Parameter(Mandatory = $true)][string]$ReleaseDirectory,
-    [Parameter(Mandatory = $true)][string]$OutputDirectory
+    [Parameter(Mandatory = $true)][string]$OutputDirectory,
+    [ValidateSet('Native', 'Wsl')][string]$Flavor = 'Native'
 )
 $ErrorActionPreference = 'Stop'
 
@@ -12,7 +13,7 @@ $ReleaseDirectory = (Resolve-Path -LiteralPath $ReleaseDirectory).Path
 if (-not (Test-Path -LiteralPath (Join-Path $ReleaseDirectory 'SHA256SUMS') -PathType Leaf)) {
     throw 'Release SHA256SUMS is missing.'
 }
-$asset = "intelli-$Version-windows-amd64.zip"
+$asset = if ($Flavor -eq 'Native') { "intelli-$Version-windows-native-amd64.zip" } else { "intelli-$Version-windows-amd64.zip" }
 $archive = Join-Path $ReleaseDirectory $asset
 if (-not (Test-Path -LiteralPath $archive -PathType Leaf)) {
     throw "Release asset is missing: $asset"
@@ -47,7 +48,17 @@ try {
     $rystemHash = (Get-FileHash -LiteralPath (Join-Path $tools 'rystem.exe') -Algorithm SHA256).Hash
     if ($intelliHash -cne $rystemHash) { throw 'intelli.exe and rystem.exe must be identical launcher builds.' }
 
-    $nuspec = (Get-Content -LiteralPath $template -Raw).Replace('__VERSION__', $Version)
+    if ($Flavor -eq 'Native') {
+        $title = 'Rystem Intelli'
+        $summary = 'Local-first administration agent: intelli and rystem commands for Windows, macOS and Linux.'
+        $description = 'Native Windows build of Rystem Intelli (intelli and rystem commands). It runs as a normal user, refuses to run elevated, and writes PowerShell or cmd scripts for review. The local AI runtime and model are downloaded later by running intelli setup; this package does not bundle them. Experimental.'
+    }
+    else {
+        $title = 'Rystem Intelli - WSL 2 launcher'
+        $summary = 'Launches the Linux Intelli CLI from Windows using WSL 2.'
+        $description = 'Windows command launchers for Rystem Intelli running inside an explicitly installed Ubuntu distribution on WSL 2. This package does not install WSL, Ubuntu, the Linux CLI, its AI runtime, or model weights. This is not native Windows administration support.'
+    }
+    $nuspec = (Get-Content -LiteralPath $template -Raw).Replace('__VERSION__', $Version).Replace('__TITLE__', $title).Replace('__SUMMARY__', $summary).Replace('__DESCRIPTION__', $description)
     $nuspecPath = Join-Path $work 'rystem-intelli.nuspec'
     [IO.File]::WriteAllText($nuspecPath, $nuspec, [Text.UTF8Encoding]::new($false))
     Add-Type -AssemblyName System.IO.Compression.FileSystem

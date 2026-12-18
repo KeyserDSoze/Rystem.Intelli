@@ -161,6 +161,11 @@ func run()error{
   if len(os.Args)>3{return fmt.Errorf("usage: %s setup [nl2sh|lite|coder3|coder7]",prog)}
   if len(os.Args)==3{name=os.Args[2]}else{fmt.Print("1. NL2SH 1.5B (default)\n2. Qwen2.5-Coder 0.5B\n3. Qwen2.5-Coder 3B (experimental)\n4. Qwen2.5-Coder 7B (experimental; more RAM)\nChoose [1/2/3/4]: ");s,e:=readLine();if e!=nil{return e};switch strings.TrimSpace(s){case "","1":case "2":name="lite";case "3":name="coder3";case "4":name="coder7";default:return fmt.Errorf("invalid selection")}}
   if _,ok:=infrastructures.Models[name];!ok{return fmt.Errorf("unknown model")}
+  if _,e:=infrastructures.FindServer();e!=nil&&env.OS!="linux"{
+   ri,e:=infrastructures.NewRuntimeInstaller(os.Stdout);if e!=nil{return e}
+   if !ask("Download the pinned llama.cpp "+infrastructures.RuntimeTag+" CPU runtime ("+ri.Asset.Name+") from github.com, verify its SHA-256 and install it for your user only (no admin rights)?"){return fmt.Errorf("setup declined")}
+   if _,e=ri.Install(ctx);e!=nil{return e}
+  }
   if !ask("Download/cache model "+infrastructures.Models[name]+" and start local runtime?"){return fmt.Errorf("setup declined")}
   m,e:=infrastructures.StartModel(ctx,name);if e!=nil{return e};defer m.Close();return infrastructures.SaveModel(name)
  }
