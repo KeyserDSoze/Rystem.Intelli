@@ -1,6 +1,7 @@
 package infrastructures
 
 import (
+ "runtime"
  "context"
  "encoding/json"
  "os"
@@ -61,15 +62,20 @@ func TestAtomicModelSelection(t *testing.T){
 }
 func TestRealModelDryRun(t *testing.T){
  name:=os.Getenv("INTELLI_REAL_MODEL");if name==""{t.Skip("opt-in real model test")}
- if os.Geteuid()==0{t.Fatal("real model test must not be root")}
+ if IsPrivileged(){t.Fatal("real model test must not be root or Administrator")}
  ctx,cancel:=context.WithTimeout(context.Background(),20*time.Minute);defer cancel()
  m,e:=StartModel(ctx,name);if e!=nil{t.Fatal(e)};defer m.Close()
- for _,tc:=range []struct{goal,want string}{
+ cases:=[]struct{goal,want string}{
   {"Show available root disk space using df -h /","df"},
   {"Mostrami la memoria RAM disponibile usando free -h","free"},
- }{t.Run(tc.want,func(t *testing.T){
+ }
+ if runtime.GOOS=="windows"{cases=[]struct{goal,want string}{
+  {"Show the free space of drive C: using Get-PSDrive C","Get-PSDrive"},
+  {"Mostrami la versione di PowerShell usando $PSVersionTable.PSVersion","PSVersionTable"},
+ }}
+ for _,tc:=range cases{t.Run(tc.want,func(t *testing.T){
   reports:=[]string{}
-  a:=business.Agent{Inspector:Machine{},Model:m,Attempts:3,DryRun:true,Guided:true,Report:func(s string){reports=append(reports,s);t.Log(s)}}
+  a:=business.Agent{Dialect:CurrentEnvironment().Execution,Inspector:Machine{},Model:m,Attempts:3,DryRun:true,Guided:true,Report:func(s string){reports=append(reports,s);t.Log(s)}}
   if e:=a.Run(ctx,tc.goal,"");e!=nil{t.Fatal(e)}
   found:=false;for _,r:=range reports{if strings.HasPrefix(r,"Step "){_,script,ok:=strings.Cut(r,"\n");if ok&&strings.Contains(script,tc.want){found=true}}}
   if !found{t.Fatal("expected diagnostic command was not planned")}

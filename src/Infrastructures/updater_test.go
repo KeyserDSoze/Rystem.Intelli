@@ -1,6 +1,7 @@
 package infrastructures
 
 import (
+ "runtime"
  "archive/tar"
  "bytes"
  "compress/gzip"
@@ -28,6 +29,7 @@ func TestLatestHTTPFailure(t *testing.T){u:=&Updater{client:&http.Client{Transpo
 func fakeELF()[]byte{b:=make([]byte,64);copy(b,[]byte{0x7f,'E','L','F',2,1,1});binary.LittleEndian.PutUint16(b[16:],2);binary.LittleEndian.PutUint16(b[18:],62);binary.LittleEndian.PutUint32(b[20:],1);binary.LittleEndian.PutUint16(b[52:],64);return b}
 func archive(t *testing.T,name string,content []byte)[]byte{t.Helper();var b bytes.Buffer;g:=gzip.NewWriter(&b);w:=tar.NewWriter(g);if e:=w.WriteHeader(&tar.Header{Name:name,Mode:0755,Size:int64(len(content)),Typeflag:tar.TypeReg});e!=nil{t.Fatal(e)};if _,e:=w.Write(content);e!=nil{t.Fatal(e)};if e:=w.Close();e!=nil{t.Fatal(e)};if e:=g.Close();e!=nil{t.Fatal(e)};return b.Bytes()}
 func TestInstallAtomicAndFailures(t *testing.T){
+ if runtime.GOOS=="windows"{t.Skip("Linux-format fixture; see TestInstallAtomicWindows")}
  for _,kind:=range []string{"success","checksum","malformed","wrong-arch","http","missing-entry"}{t.Run(kind,func(t *testing.T){
   d:=t.TempDir();target:=filepath.Join(d,"intelli");old:=[]byte("old executable");if e:=os.WriteFile(target,old,0755);e!=nil{t.Fatal(e)}
   config:=filepath.Join(d,"config");if e:=os.WriteFile(config,[]byte("keep"),0600);e!=nil{t.Fatal(e)}

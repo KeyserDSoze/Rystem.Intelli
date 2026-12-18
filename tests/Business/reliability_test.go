@@ -60,3 +60,15 @@ func TestPromptDialect(t *testing.T){
  z:=promptFor(t,domains.ShellZsh)
  if !strings.Contains(z,"independent Zsh script")||!strings.Contains(z,"systemd unit"){t.Error("Zsh prompt wrong")}
 }
+
+func TestBenchmarkMeasuresEachDialectOnItsOwnCases(t *testing.T){
+ for d,want:=range map[domains.Shell]string{domains.ShellPowerShell:"Get-PSDrive",domains.ShellZsh:"sw_vers",domains.ShellCmd:"whoami",domains.ShellBash:"df -h /"}{
+  plans:=[]domains.Proposal{};for i:=0;i<20;i++{plans=append(plans,plan("echo nothing"))}
+  m:=&sequenceModel{plans:plans};reports:=[]string{}
+  score,_:=business.BenchmarkFor(context.Background(),d,m,fixedInspector{},func(context.Context,string)error{return nil},1,true,func(s string){reports=append(reports,s)})
+  all:=strings.Join(reports,"\n")
+  if score.Total==0||score.Passed!=0||!strings.Contains(all,want){t.Errorf("%s: %+v %s",d,score,all)}
+  if d!=domains.ShellBash&&strings.Contains(all,"systemd"){t.Errorf("%s must not run the systemd plan",d)}
+  if d==domains.ShellPowerShell&&!strings.Contains(m.prompts[0],"independent PowerShell script"){t.Error("benchmark prompt ignores the dialect")}
+ }
+}

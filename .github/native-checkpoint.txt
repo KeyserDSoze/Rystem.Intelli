@@ -1,1 +1,1 @@
-native acceptance run 3: powershell output, native inspect, test portability #30
+native acceptance run 4: windows updater, dialect goals #30

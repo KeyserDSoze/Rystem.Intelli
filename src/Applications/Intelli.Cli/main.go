@@ -127,7 +127,7 @@ func run()error{
   if !*offline&&!ask("Start local model "+safe(name)+" (may download weights)?"){return domains.ErrDeclined}
   fmt.Fprintln(os.Stderr,"Starting local model "+safe(name)+"...")
   modelRuntime,e:=infrastructures.StartModelMode(ctx,name,*offline);if e!=nil{return e};defer modelRuntime.Close()
-  started:=time.Now();score,e:=business.Benchmark(ctx,modelRuntime,infrastructures.Machine{},infrastructures.CheckSyntax,*repeat,*complex,func(s string){fmt.Println(safe(s))})
+  started:=time.Now();score,e:=business.BenchmarkFor(ctx,env.Execution,modelRuntime,infrastructures.Machine{},infrastructures.CheckSyntax,*repeat,*complex&&env.Execution==domains.ShellBash,func(s string){fmt.Println(safe(s))})
   fmt.Printf("Model %s: %d/%d passed in %s (no generated commands executed)\n",name,score.Passed,score.Total,time.Since(started).Round(time.Millisecond));return e
  }
  if len(os.Args)>1 && os.Args[1]=="history"{

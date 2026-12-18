@@ -99,5 +99,7 @@ func replaceExecutable(staged, target string) error {
 		_ = os.Rename(old, target)
 		return err
 	}
+	// Removal fails while the old image still runs; the next update removes it.
+	_ = os.Remove(old)
 	return nil
 }
