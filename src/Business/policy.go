@@ -25,11 +25,18 @@ func verificationText(p domains.Proposal)string{
 }
 // Only exact, known read-only command lines qualify for unattended Bash execution.
 // This is an allowlist, not a shell parser or a sandbox.
-func ReviewRequired(script string)bool{
- s:=strings.Trim(script," \t\r\n")
- switch s{
- case "df -h","df -h /","free -h","uptime","uname -a","uname -r","nproc","lsblk","lsblk -f","pwd","id","whoami","cat /etc/os-release","cat /proc/meminfo","cat /proc/loadavg":
-  return false
- default:return true
- }
+func ReviewRequired(script string)bool{return ReviewRequiredFor(domains.ShellBash,script)}
+
+// Read-only command lines per dialect. An allowlist for one shell is never reused for another.
+var unixReadOnly=map[string]bool{"df -h":true,"df -h /":true,"free -h":true,"uptime":true,"uname -a":true,"uname -r":true,"uname -m":true,"nproc":true,"lsblk":true,"lsblk -f":true,"pwd":true,"id":true,"whoami":true,"cat /etc/os-release":true,"cat /proc/meminfo":true,"cat /proc/loadavg":true,"sw_vers":true,"sysctl -n hw.memsize":true,"sysctl -n hw.ncpu":true,"vm_stat":true}
+var powershellReadOnly=[]string{"Get-Date","whoami","hostname","$PSVersionTable.PSVersion","Get-PSDrive -PSProvider FileSystem","Get-Volume","Get-CimInstance Win32_OperatingSystem","Get-CimInstance Win32_LogicalDisk","[Environment]::OSVersion"}
+var cmdReadOnly=[]string{"ver","whoami","hostname","systeminfo"}
+func ReviewRequiredFor(shell domains.Shell,script string)bool{
+  s:=strings.Trim(script," \t\r\n")
+  switch shell{
+  case domains.ShellPowerShell:return !foldedIn(powershellReadOnly,s)
+  case domains.ShellCmd:return !foldedIn(cmdReadOnly,s)
+  default:return !unixReadOnly[s]
+  }
 }
+func foldedIn(list []string,s string)bool{for _,x:=range list{if strings.EqualFold(x,s){return true}};return false}

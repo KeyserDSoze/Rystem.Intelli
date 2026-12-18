@@ -3,7 +3,6 @@ package infrastructures
 import (
  "context"
  "fmt"
- "os"
  "os/exec"
  "strings"
  "time"
@@ -58,7 +57,7 @@ func InspectService(ctx context.Context,user bool,name string,config,logs bool)(
  return strings.Join(parts,"\n"),nil
 }
 func RestartUserService(ctx context.Context,name string)error{
- if os.Geteuid()==0{return fmt.Errorf("refusing root execution")}
+ if IsPrivileged(){return fmt.Errorf("refusing root execution")}
  state,e:=ServiceStatus(ctx,true,name);if e!=nil{return e}
  if e=business.Restartable(name,true,state);e!=nil{return e}
  _,e=serviceCommand(ctx,true,"systemctl","--no-ask-password","restart","--",name)

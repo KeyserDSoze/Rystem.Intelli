@@ -21,7 +21,7 @@ func sandboxArgs(script string)[]string{
  return append(a,"--proc","/proc","--dev","/dev","--tmpfs","/tmp","--dir","/home","--chdir","/tmp","--setenv","HOME","/tmp","--setenv","PATH","/usr/bin:/bin","--setenv","LANG","C","--","/bin/bash","-e","-o","pipefail","-c",script)
 }
 func(s Sandbox) Run(ctx context.Context,script string)domains.Result{
- if os.Geteuid()==0{return failCheck("sandbox must run as non-root")}
+ if IsPrivileged(){return failCheck("sandbox must run as non-root")}
  if strings.TrimSpace(script)==""||len(script)>6000||strings.IndexFunc(script,func(r rune)bool{return r!='\n'&&r!='\t'&&(unicode.IsControl(r)||unicode.In(r,unicode.Cf))})>=0{return failCheck("invalid sandbox script")}
  bin:=fixedBin("bwrap");if bin==""{return failCheck("bubblewrap unavailable; no host fallback")}
  timeout:=s.Timeout;if timeout<=0{timeout=30*time.Second};ctx,cancel:=context.WithTimeout(ctx,timeout);defer cancel()

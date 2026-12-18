@@ -34,3 +34,29 @@ func TestShellVerificationReview(t *testing.T){
  a:=business.Agent{Inspector:fixedInspector{},Model:m,Executor:r,Attempts:1,ReviewRequired:business.ReviewRequired,Report:func(string){},Approve:func(label,s string)bool{if label!="Verification"||s!="true"{t.Fatal(label,s)};return false}}
  if e:=a.Run(context.Background(),"goal","");e==nil||len(r.scripts)!=1{t.Fatal(e,r.scripts)}
 }
+
+func TestReviewRequiredPerDialect(t *testing.T){
+ for _,c:=range []struct{d domains.Shell;s string;want bool}{
+  {domains.ShellBash,"df -h",false},{domains.ShellBash,"Get-Date",true},
+  {domains.ShellZsh,"sw_vers",false},{domains.ShellZsh,"sw_vers; rm -rf ~",true},
+  {domains.ShellPowerShell,"get-date",false},{domains.ShellPowerShell," Get-Volume\n",false},{domains.ShellPowerShell,"Get-Volume; Remove-Item x",true},{domains.ShellPowerShell,"df -h",true},
+  {domains.ShellCmd,"VER",false},{domains.ShellCmd,"ver & del x",true},{domains.ShellCmd,"Get-Date",true},
+ }{if got:=business.ReviewRequiredFor(c.d,c.s);got!=c.want{t.Errorf("%s %q: got %v want %v",c.d,c.s,got,c.want)}}
+}
+
+func promptFor(t *testing.T,d domains.Shell)string{
+ t.Helper()
+ m:=&sequenceModel{plans:[]domains.Proposal{plan("first")}}
+ a:=business.Agent{Inspector:fixedInspector{},Model:m,Executor:&sequenceExecutor{},Attempts:1,DryRun:true,Dialect:d,Report:func(string){}}
+ if e:=a.Run(context.Background(),"goal","");e!=nil{t.Fatal(e)}
+ return m.prompts[0]
+}
+func TestPromptDialect(t *testing.T){
+ bash:=promptFor(t,"")
+ if promptFor(t,domains.ShellBash)!=bash||!strings.Contains(bash,"independent Bash script")||!strings.Contains(bash,"Use native sudo only when necessary"){t.Fatal("Bash prompt must stay the benchmarked text")}
+ ps:=promptFor(t,domains.ShellPowerShell)
+ for _,want:=range []string{"independent PowerShell script","read-only PowerShell script","never runs as Administrator","running Windows service"}{if !strings.Contains(ps,want){t.Errorf("PowerShell prompt misses %q",want)}}
+ for _,bad:=range []string{"Bash script","native sudo","systemd unit"}{if strings.Contains(ps,bad){t.Errorf("PowerShell prompt still says %q",bad)}}
+ z:=promptFor(t,domains.ShellZsh)
+ if !strings.Contains(z,"independent Zsh script")||!strings.Contains(z,"systemd unit"){t.Error("Zsh prompt wrong")}
+}

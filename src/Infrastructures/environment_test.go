@@ -36,20 +36,47 @@ func TestDetectInvokingShell(t *testing.T) {
 	}
 }
 
+func everything(domains.Shell) bool { return true }
+func nothing(domains.Shell) bool    { return false }
+
 func TestPromptLineUnchangedForLinuxBash(t *testing.T) {
-	for _, parent := range []string{"bash", "zsh", "pwsh", ""} {
-		e := DetectEnvironment("linux", "amd64", envOf(nil), parent)
+	for _, parent := range []string{"bash", "sh", ""} {
+		e := DetectEnvironment("linux", "amd64", envOf(nil), parent, everything)
 		if e.PromptLine() != "" || !e.IsDefault() {
-			t.Fatalf("Linux prompt must stay identical to v0.0.12 (parent %q): %q", parent, e.PromptLine())
+			t.Fatalf("Linux+Bash prompt must stay identical to v0.0.12 (parent %q): %q", parent, e.PromptLine())
 		}
 	}
 }
 
-func TestPromptLineNamesOnlyRunnableDialect(t *testing.T) {
-	for _, goos := range []string{"windows", "darwin"} {
-		e := DetectEnvironment(goos, "arm64", envOf(nil), "pwsh")
-		line := e.PromptLine()
-		if !strings.Contains(line, goos) || !strings.Contains(line, "write every script for bash only") || !strings.Contains(line, "started Intelli from powershell") {
+func TestExecutionShellFollowsInvokingShell(t *testing.T) {
+	cases := []struct {
+		goos, parent string
+		have         func(domains.Shell) bool
+		want         domains.Shell
+	}{
+		{"windows", "pwsh.exe", everything, domains.ShellPowerShell},
+		{"windows", "cmd.exe", everything, domains.ShellCmd},
+		{"windows", "bash.exe", everything, domains.ShellPowerShell},
+		{"windows", "cmd.exe", nothing, domains.ShellPowerShell},
+		{"linux", "pwsh", everything, domains.ShellPowerShell},
+		{"linux", "pwsh", nothing, domains.ShellBash},
+		{"darwin", "zsh", everything, domains.ShellZsh},
+		{"darwin", "-zsh", nothing, domains.ShellBash},
+		{"darwin", "bash", everything, domains.ShellBash},
+		{"linux", "cmd", everything, domains.ShellBash},
+	}
+	for _, c := range cases {
+		if got := DetectEnvironment(c.goos, "amd64", envOf(nil), c.parent, c.have).Execution; got != c.want {
+			t.Errorf("%s/%s: got %s want %s", c.goos, c.parent, got, c.want)
+		}
+	}
+}
+
+func TestPromptLineNamesTheExecutionDialect(t *testing.T) {
+	for goos, want := range map[string]string{"windows": "PowerShell", "darwin": "Zsh"} {
+		parent := map[string]string{"windows": "pwsh", "darwin": "zsh"}[goos]
+		line := DetectEnvironment(goos, "arm64", envOf(nil), parent, everything).PromptLine()
+		if !strings.Contains(line, goos) || !strings.Contains(line, "write every script for "+want+" only") || !strings.Contains(line, "started Intelli from "+want) {
 			t.Fatalf("%s: %q", goos, line)
 		}
 	}

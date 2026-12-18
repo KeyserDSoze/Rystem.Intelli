@@ -12,7 +12,6 @@ import (
  "regexp"
  "sort"
  "strings"
- "syscall"
  "time"
 )
 
@@ -32,8 +31,8 @@ var filePattern=regexp.MustCompile("^[A-Za-z0-9][A-Za-z0-9_.-]{0,79}$")
 const fileLimit=256<<10
 func privateDir(path string)error{
  if e:=os.MkdirAll(path,0700);e!=nil{return e}
- st,e:=os.Lstat(path);if e!=nil{return e};owner,ok:=st.Sys().(*syscall.Stat_t)
- if !ok||owner.Uid!=uint32(os.Geteuid())||!st.IsDir()||st.Mode().Perm()&0077!=0{return fmt.Errorf("state directory must be private and user-owned: %s",path)}
+ st,e:=os.Lstat(path);if e!=nil{return e}
+ if !ownedByCurrentUser(st)||!st.IsDir()||!privateMode(st.Mode()){return fmt.Errorf("state directory must be private and user-owned: %s",path)}
  return nil
 }
 func OpenState()(State,error){
@@ -51,9 +50,9 @@ func atomicWrite(path string,data []byte)error{
 }
 func writeJSON(path string,v any)error{b,e:=json.Marshal(v);if e!=nil{return e};return atomicWrite(path,append(b,'\n'))}
 func privateRead(path string,max int64)([]byte,error){
- f,e:=os.OpenFile(path,os.O_RDONLY|syscall.O_NOFOLLOW|syscall.O_NONBLOCK,0);if e!=nil{return nil,e};defer f.Close()
- st,e:=f.Stat();if e!=nil{return nil,e};owner,ok:=st.Sys().(*syscall.Stat_t)
- if !ok||owner.Uid!=uint32(os.Geteuid())||!st.Mode().IsRegular()||st.Mode().Perm()&0077!=0{return nil,fmt.Errorf("not a private regular file")}
+ f,e:=os.OpenFile(path,os.O_RDONLY|openNoFollow|openNonBlock,0);if e!=nil{return nil,e};defer f.Close()
+ st,e:=f.Stat();if e!=nil{return nil,e}
+ if !ownedByCurrentUser(st)||!st.Mode().IsRegular()||!privateMode(st.Mode()){return nil,fmt.Errorf("not a private regular file")}
  b,e:=io.ReadAll(io.LimitReader(f,max+1));if e!=nil{return nil,e};if int64(len(b))>max{return nil,fmt.Errorf("file exceeds size limit")};return b,nil
 }
 func(s State) SaveRun(r RunRecord)error{
@@ -82,9 +81,9 @@ type Revision struct{
 func hash(b []byte)string{return fmt.Sprintf("%x",sha256.Sum256(b))}
 func(s State) filePath(name string)(string,error){if !filePattern.MatchString(name)||name=="."||name==".."{return "",fmt.Errorf("use a simple managed file name, not a path")};return filepath.Join(s.root,"files",name),nil}
 func(s State) lock()(func(),error){
- f,e:=os.OpenFile(filepath.Join(s.root,".files.lock"),os.O_CREATE|os.O_RDWR|syscall.O_NOFOLLOW,0600);if e!=nil{return nil,e}
- if e=syscall.Flock(int(f.Fd()),syscall.LOCK_EX|syscall.LOCK_NB);e!=nil{f.Close();return nil,fmt.Errorf("managed files busy")}
- return func(){_ = syscall.Flock(int(f.Fd()),syscall.LOCK_UN);f.Close()},nil
+ f,e:=os.OpenFile(filepath.Join(s.root,".files.lock"),os.O_CREATE|os.O_RDWR|openNoFollow,0600);if e!=nil{return nil,e}
+ if e=lockFile(f);e!=nil{f.Close();return nil,fmt.Errorf("managed files busy")}
+ return func(){unlockFile(f);f.Close()},nil
 }
 func(s State) WriteManaged(name string,b []byte)(Revision,error){
  if len(b)>fileLimit{return Revision{},fmt.Errorf("managed file exceeds 256 KiB")}

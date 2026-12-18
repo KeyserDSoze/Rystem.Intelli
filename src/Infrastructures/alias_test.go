@@ -1,8 +1,11 @@
+//go:build !windows
+
 package infrastructures
 
 import (
  "os"
  "path/filepath"
+ "strings"
  "testing"
 )
 
@@ -27,4 +30,10 @@ func TestEnsureAlias(t *testing.T){
   after,e:=os.Lstat(alias);dest2,_:=os.Readlink(alias)
   if e!=nil||!os.SameFile(before,after)||dest!=dest2{t.Fatal("unrelated rystem command modified")}
  })}
+}
+
+func TestUpdaterUserAgentContainsAliasMarker(t *testing.T){
+ if !strings.Contains("Rystem.Intelli updater",string(intelliMarker)){t.Fatal("marker must stay in the updater user agent")}
+ src,e:=os.ReadFile("updater.go");if e!=nil{t.Fatal(e)}
+ if !strings.Contains(string(src),string(intelliMarker)){t.Fatal("updater.go no longer carries the marker used by the Windows alias")}
 }

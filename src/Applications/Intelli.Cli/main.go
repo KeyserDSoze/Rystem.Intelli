@@ -25,7 +25,7 @@ func main(){if e:=run();e!=nil{if errors.Is(e,flag.ErrHelp){return};fmt.Fprintln
 func run()error{
  prog=programName(os.Args[0]);infrastructures.UserAgent="Rystem.Intelli/"+version
  if len(os.Args)==2 && (os.Args[1]=="--version"||os.Args[1]=="version"){fmt.Println(version);return nil}
- if os.Geteuid()==0{return fmt.Errorf("run as a normal user, not root")}
+ if infrastructures.IsPrivileged(){return fmt.Errorf("run as a normal user, not root or Administrator")}
  ctx,stop:=signal.NotifyContext(context.Background(),os.Interrupt,syscall.SIGTERM);defer stop()
  if len(os.Args)>1 && os.Args[1]=="update"{
   f:=flag.NewFlagSet(prog+" update",flag.ContinueOnError)
@@ -53,20 +53,22 @@ func run()error{
  prompts:=&prompter{ctx:ctx,in:in,out:os.Stdout,terminal:infrastructures.IsTerminal(os.Stdin),discard:func(){infrastructures.DiscardTerminalInput(os.Stdin);if n:=in.Buffered();n>0{_,_=in.Discard(n)}}}
  readLine:=prompts.readLine
  ask:=prompts.confirm
+ env:=infrastructures.CurrentEnvironment()
  runRecipes:=func(names []string,goal string,dry,guided,noHistory,details,offline bool)error{
+   if env.OS!="linux"{return fmt.Errorf("fixed recipes and procedures use Bash and systemd and are available on Linux only (this is %s)",env.OS)}
   // Resolve and validate every catalog name before any execution.
   plans:=[]business.Recipe{}
   for _,name:=range names{
    p,e:=business.GetRecipe(name);if e!=nil{return e}
    if offline&&!dry&&business.RecipeNeedsNetwork(name){return fmt.Errorf("offline mode refuses download-capable recipes; use --dry-run or run online")}
    if name=="openchamber-service"&&!dry{if x:=os.Getenv("XDG_CONFIG_HOME");x!=""&&x!=filepath.Join(os.Getenv("HOME"),".config"){return fmt.Errorf("recipe requires default XDG_CONFIG_HOME for user service")}}
-   for _,s:=range append(append([]domains.Step{},p.Steps...),p.Verify){if e=infrastructures.CheckSyntax(ctx,s.Script);e!=nil{return e}}
+   for _,s:=range append(append([]domains.Step{},p.Steps...),p.Verify){if e=infrastructures.CheckBashSyntax(ctx,s.Script);e!=nil{return e}}
    plans=append(plans,p)
   }
   fmt.Println("Fixed plan:",strings.Join(names," -> "))
   for i,p:=range plans{
    fmt.Printf("Subgoal %d/%d: %s\n",i+1,len(plans),p.Name)
-   runner:=business.RecipeRunner{Executor:infrastructures.Shell{},Preflight:infrastructures.CheckSyntax,Report:func(s string){fmt.Println(safe(s))},Approve:func(label,s string)bool{return ask("Approve "+label+"?")},DryRun:dry,Guided:guided,UnattendedReadOnly:true}
+   runner:=business.RecipeRunner{Executor:infrastructures.Shell{Dialect:domains.ShellBash},Preflight:infrastructures.CheckBashSyntax,Report:func(s string){fmt.Println(safe(s))},Approve:func(label,s string)bool{return ask("Approve "+label+"?")},DryRun:dry,Guided:guided,UnattendedReadOnly:true}
    var state infrastructures.State;var record infrastructures.RunRecord;var detail *infrastructures.RunDetail;var e error
    if !dry&&!noHistory{state,e=infrastructures.OpenState();if e!=nil{return e};record,e=state.NewRun("recipe-"+p.Name);if e!=nil{return e};if details{detail=&infrastructures.RunDetail{ID:record.ID,Goal:goal};if e=state.SaveDetail(*detail);e!=nil{return e}};runner.Executor=&recordedExecutor{inner:runner.Executor,record:&record,state:state,detail:detail}}
    e=runner.Run(ctx,p)
@@ -89,8 +91,8 @@ func run()error{
   if e:=flags.Parse(os.Args[2:]);e!=nil{return e};if flags.NArg()!=1{return fmt.Errorf("usage: %s monitor [--user] [--interval 30s] [--count 10] [--repair] openchamber|UNIT.service",prog)}
   if flags.Arg(0)!="openchamber"{return genericMonitor(ctx,flags.Arg(0),*user,*repair,*interval,*count,ask)}
   checkPlan,e:=business.GetRecipe("openchamber-status");if e!=nil{return e}
-  if e=infrastructures.CheckSyntax(ctx,checkPlan.Verify.Script);e!=nil{return e}
-  check:=func(ctx context.Context)error{v:=(infrastructures.Shell{Timeout:2*time.Minute}).Run(ctx,checkPlan.Verify.Script);fmt.Println(safe(v.Output));if v.Exit!=0{return fmt.Errorf("service check exit %d",v.Exit)};return nil}
+  if e=infrastructures.CheckBashSyntax(ctx,checkPlan.Verify.Script);e!=nil{return e}
+  check:=func(ctx context.Context)error{v:=(infrastructures.Shell{Timeout:2*time.Minute,Dialect:domains.ShellBash}).Run(ctx,checkPlan.Verify.Script);fmt.Println(safe(v.Output));if v.Exit!=0{return fmt.Errorf("service check exit %d",v.Exit)};return nil}
   var fix func(context.Context)error
   if *repair{fix=func(context.Context)error{return runRecipes([]string{"openchamber-repair"},"monitor approved restart",false,false,false,false,false)}}
   return business.Monitor(ctx,*interval,*count,check,fix,func(s string){fmt.Println(safe(s))})
@@ -104,7 +106,7 @@ func run()error{
   case "search":
    if len(os.Args)<4{return fmt.Errorf("usage: %s knowledge search QUERY",prog)};notes,e:=state.SearchNotes(strings.Join(os.Args[3:]," "));if e!=nil{return e};for _,n:=range notes{fmt.Println(safe(n.Name+":\n"+n.Text))};return nil
   case "add":
-   if len(os.Args)!=5{return fmt.Errorf("usage: %s knowledge add NAME FILE",prog)};file,e:=os.OpenFile(os.Args[4],os.O_RDONLY|syscall.O_NONBLOCK,0);if e!=nil{return e};defer file.Close();st,e:=file.Stat();if e!=nil||!st.Mode().IsRegular(){return fmt.Errorf("note source must be a regular file")};b,e:=io.ReadAll(io.LimitReader(file,4097));if e!=nil{return e}
+   if len(os.Args)!=5{return fmt.Errorf("usage: %s knowledge add NAME FILE",prog)};file,e:=os.OpenFile(os.Args[4],os.O_RDONLY|infrastructures.OpenNonBlock,0);if e!=nil{return e};defer file.Close();st,e:=file.Stat();if e!=nil||!st.Mode().IsRegular(){return fmt.Errorf("note source must be a regular file")};b,e:=io.ReadAll(io.LimitReader(file,4097));if e!=nil{return e}
    if len(b)>4096{return fmt.Errorf("note exceeds 4096 bytes")};if !ask("Save local note (may contain sensitive content) "+safe(os.Args[3])+"?"){return domains.ErrDeclined};return state.SaveNote(os.Args[3],string(b))
   case "remember":
    if len(os.Args)!=5{return fmt.Errorf("usage: %s knowledge remember RUN_ID NAME",prog)};note,e:=state.RememberedRun(os.Args[3]);if e!=nil{return e}
@@ -140,7 +142,7 @@ func run()error{
  if len(os.Args)>1 && os.Args[1]=="file"{
   if len(os.Args)!=5||os.Args[2]!="write"{return fmt.Errorf("usage: %s file write NAME SOURCE",prog)}
   state,e:=infrastructures.OpenState();if e!=nil{return e};target,e:=state.ManagedPath(os.Args[3]);if e!=nil{return e}
-  source,e:=os.OpenFile(os.Args[4],os.O_RDONLY|syscall.O_NONBLOCK,0);if e!=nil{return e};defer source.Close();st,e:=source.Stat();if e!=nil||!st.Mode().IsRegular(){return fmt.Errorf("source must be a regular file")}
+  source,e:=os.OpenFile(os.Args[4],os.O_RDONLY|infrastructures.OpenNonBlock,0);if e!=nil{return e};defer source.Close();st,e:=source.Stat();if e!=nil||!st.Mode().IsRegular(){return fmt.Errorf("source must be a regular file")}
   data,e:=io.ReadAll(io.LimitReader(source,256*1024+1));if e!=nil{return e};if len(data)>256*1024{return fmt.Errorf("source exceeds 256 KiB")}
   if !ask("Write managed file "+safe(target)+" from "+safe(filepath.Base(os.Args[4]))+"?"){return domains.ErrDeclined}
   r,e:=state.WriteManaged(os.Args[3],data);if e!=nil{return e};fmt.Println("Managed file:",safe(target),"Revision:",r.ID);return nil
@@ -194,8 +196,8 @@ func run()error{
  var m *infrastructures.LocalModel
  defer func(){if m!=nil{m.Close()}}()
  deterministic:=false
- var executor domains.Executor=infrastructures.Shell{};if *sandbox{executor=infrastructures.Sandbox{}}
- a:=business.Agent{Preflight:infrastructures.CheckSyntax,Offline:*offline,Sandbox:*sandbox,Checker:infrastructures.Checker{},ReviewRequired:business.ReviewRequired,Verified:func(v bool){deterministic=v},Inspector:infrastructures.Machine{},Executor:executor,Attempts:*attempts,DryRun:*dry,Guided:*steps,ConfirmRepair:ask,Research:func(ctx context.Context,tool,query string)(string,error){
+ var executor domains.Executor=infrastructures.Shell{Dialect:env.Execution};if *sandbox{executor=infrastructures.Sandbox{}}
+ a:=business.Agent{Dialect:env.Execution,Preflight:infrastructures.CheckSyntax,Offline:*offline,Sandbox:*sandbox,Checker:infrastructures.Checker{},ReviewRequired:func(s string)bool{return business.ReviewRequiredFor(env.Execution,s)},Verified:func(v bool){deterministic=v},Inspector:infrastructures.Machine{},Executor:executor,Attempts:*attempts,DryRun:*dry,Guided:*steps,ConfirmRepair:ask,Research:func(ctx context.Context,tool,query string)(string,error){
   if len(query)>500 || strings.ContainsAny(query,"\r\n") || safe(query)!=query {return "",fmt.Errorf("invalid research query")}
   switch tool{
   case "inspect":
@@ -213,7 +215,7 @@ func run()error{
   }
  },Report:func(s string){fmt.Println(safe(s))},Stream:streamSink(!*noSummary),Pending:pendingIndicator(os.Stdout,infrastructures.IsTerminal(os.Stdout)),Approve:func(label,s string)bool{if safe(s)!=s {fmt.Println("Script contains unsafe control characters; refusing.");return false};return ask("Approve "+label+"?")},ConfirmGoal:ask}
  runGoal:=func(goal,conversation string)error{
-  if !*noRecipes&&!*sandbox&&!*knowledge&&*man==""&&*web==""&&*docsURL==""{
+  if env.OS=="linux"&&!*noRecipes&&!*sandbox&&!*knowledge&&*man==""&&*web==""&&*docsURL==""{
    if names:=business.RouteIntent(goal);len(names)>0{return runRecipes(names,goal,*dry,*steps,*noHistory,*details,*offline)}
   }
   if m==nil{
@@ -224,7 +226,7 @@ func run()error{
   deterministic=false
   current:=a;current.Model=m;current.Conversation=conversation
   recipeUsed:=false
-  if !*noRecipes&&!*sandbox&&!*knowledge&&*man==""&&*web==""&&*docsURL==""{current.Recipe=func(_ context.Context,name string)error{
+  if env.OS=="linux"&&!*noRecipes&&!*sandbox&&!*knowledge&&*man==""&&*web==""&&*docsURL==""{current.Recipe=func(_ context.Context,name string)error{
    fmt.Println("AI suggested fixed recipe:",safe(name),"— verify that its fixed scope covers the entire request.")
    if !*dry&&!ask("Does this recipe cover your complete request, including all constraints?"){return domains.ErrDeclined}
    recipeUsed=true;return runRecipes([]string{name},goal,*dry,*steps,*noHistory,*details,*offline)

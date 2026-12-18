@@ -49,20 +49,49 @@ func detectInvoking(goos string, getenv func(string) string, parent string) (dom
 	return domains.ShellPowerShell, "default"
 }
 
-// executionShell is the dialect Intelli can currently run. Only Bash has an
-// executor; the others are added with their executor and preflight (#32).
-func executionShell(invoking domains.Shell) domains.Shell {
+// executionShell picks the dialect scripts are written in: the invoking shell
+// when it has an executor here, otherwise the platform's native shell.
+func executionShell(goos string, invoking domains.Shell, have func(domains.Shell) bool) domains.Shell {
+	if goos == "windows" {
+		if invoking == domains.ShellCmd && have(domains.ShellCmd) {
+			return domains.ShellCmd
+		}
+		return domains.ShellPowerShell
+	}
+	switch invoking {
+	case domains.ShellPowerShell:
+		if have(domains.ShellPowerShell) {
+			return domains.ShellPowerShell
+		}
+	case domains.ShellZsh:
+		if have(domains.ShellZsh) {
+			return domains.ShellZsh
+		}
+	}
 	return domains.ShellBash
 }
 
+// shellAvailable reports whether an interpreter for the dialect is installed.
+func shellAvailable(d domains.Shell) bool {
+	switch d {
+	case domains.ShellBash, domains.ShellZsh:
+		return unixShell(string(d)) != ""
+	case domains.ShellPowerShell:
+		return powershellExe() != ""
+	case domains.ShellCmd:
+		return cmdExe() != ""
+	}
+	return false
+}
+
 // DetectEnvironment is pure and testable; CurrentEnvironment supplies the real inputs.
-func DetectEnvironment(goos, goarch string, getenv func(string) string, parent string) domains.Environment {
+func DetectEnvironment(goos, goarch string, getenv func(string) string, parent string, have func(domains.Shell) bool) domains.Environment {
 	invoking, source := detectInvoking(goos, getenv, parent)
-	return domains.Environment{OS: goos, Arch: goarch, Invoking: invoking, Execution: executionShell(invoking), Source: source}
+	return domains.Environment{OS: goos, Arch: goarch, Invoking: invoking, Execution: executionShell(goos, invoking, have), Source: source}
 }
 
 func CurrentEnvironment() domains.Environment {
-	return DetectEnvironment(runtime.GOOS, runtime.GOARCH, os.Getenv, parentProcessName())
+	return DetectEnvironment(runtime.GOOS, runtime.GOARCH, os.Getenv, parentProcessName(), shellAvailable)
 }
 
 // parentProcessName reads the parent's command name where the platform exposes it cheaply.

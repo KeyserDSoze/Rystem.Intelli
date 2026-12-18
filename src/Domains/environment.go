@@ -12,6 +12,19 @@ const (
 	ShellCmd        Shell = "cmd"
 )
 
+// Label is the human name used in messages and in the model prompt.
+func (s Shell) Label() string {
+	switch s {
+	case ShellZsh:
+		return "Zsh"
+	case ShellPowerShell:
+		return "PowerShell"
+	case ShellCmd:
+		return "cmd.exe batch"
+	}
+	return "Bash"
+}
+
 // Environment describes where Intelli runs. Invoking is the shell the user
 // started Intelli from; Execution is the dialect scripts are written in and
 // executed with. They differ until an executor exists for the invoking shell.
@@ -35,5 +48,5 @@ func (e Environment) PromptLine() string {
 	if e.IsDefault() {
 		return ""
 	}
-	return fmt.Sprintf("Environment: operating system %s (%s); write every script for %s only; the user started Intelli from %s (%s).", e.OS, e.Arch, e.Execution, e.Invoking, e.Source)
+	return fmt.Sprintf("Environment: operating system %s (%s); write every script for %s only; the user started Intelli from %s (%s).", e.OS, e.Arch, e.Execution.Label(), e.Invoking.Label(), e.Source)
 }

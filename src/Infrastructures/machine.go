@@ -13,7 +13,6 @@ import (
  "sort"
  "strconv"
  "strings"
- "syscall"
  "time"
  "unicode"
 )
@@ -94,6 +93,10 @@ func selectedPackages(entries []packageEntry,goal string)[]string{
  out:=[]string{};size:=0;for _,m:=range matches{if len(out)>=15||size+len(m.s)+2>800{break};out=append(out,m.s);size+=len(m.s)+2};return out
 }
 func (Machine)Snapshot(ctx context.Context,goal string)string{
+ if runtime.GOOS!="linux"{
+  lines:=nativeSnapshot(ctx);if l:=CurrentEnvironment().PromptLine();l!=""{lines=append([]string{l},lines...)}
+  result:=strings.Join(lines,"\n");if len(result)>snapshotBudget{result=strings.ToValidUTF8(result[:snapshotBudget-16],"")+" [truncated]"};return result
+ }
  first:=readSmall("/proc/stat")
  t:=time.NewTimer(150*time.Millisecond);select{case <-ctx.Done():t.Stop();return "Machine inspection cancelled";case <-t.C:}
  second:=readSmall("/proc/stat")
@@ -102,8 +105,7 @@ func (Machine)Snapshot(ctx context.Context,goal string)string{
  kernel:=unknown(clean(readSmall("/proc/sys/kernel/osrelease"),100))
  lines:=[]string{"OS: "+osSummary(release),"Kernel: "+kernel+"; architecture: "+runtime.GOARCH,fmt.Sprintf("CPU: %d logical (Go-visible); aggregate busy %s; load 1/5/15m %s",runtime.NumCPU(),cpuPercent(first,second),loadText),memorySummary(readSmall("/proc/meminfo"))}
  if l:=CurrentEnvironment().PromptLine();l!=""{lines=append([]string{l},lines...)}
- var st syscall.Statfs_t
- disk:="unknown";if syscall.Statfs("/",&st)==nil&&st.Bsize>0&&st.Bfree<=st.Blocks&&st.Bavail<=st.Blocks{unit:=float64(st.Bsize)/(1024*1024*1024);disk=fmt.Sprintf("%.1f GiB used / %.1f GiB total; %.1f GiB user-available",float64(st.Blocks-st.Bfree)*unit,float64(st.Blocks)*unit,float64(st.Bavail)*unit)}
+ disk:="unknown";if used,total,avail,ok:=diskUsage("/");ok{const g=1024*1024*1024;disk=fmt.Sprintf("%.1f GiB used / %.1f GiB total; %.1f GiB user-available",used/g,total/g,avail/g)}
  lines=append(lines,"Root disk: "+disk,cgroupSummary())
  available:=[]string{};for _,name:=range commonTools{if _,e:=exec.LookPath(name);e==nil{available=append(available,name)}}
  lines=append(lines,"Common executables found on PATH: "+unknown(strings.Join(available,", ")))
