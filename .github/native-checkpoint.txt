@@ -1,1 +1,1 @@
-native acceptance first run #30
+native acceptance rerun: standard-user env, macos-latest #30
