@@ -15,7 +15,7 @@ func stateForTest(t *testing.T)State{t.Helper();t.Setenv("XDG_STATE_HOME",t.Temp
 func TestHistoryMetadataAndPermissions(t *testing.T){
  s:=stateForTest(t);r,e:=s.NewRun("guided");if e!=nil{t.Fatal(e)};r.Commands=2;r.Failed=1;r.Status="failed";if e=s.SaveRun(r);e!=nil{t.Fatal(e)}
  rows,e:=s.Runs();if e!=nil||len(rows)!=1||rows[0].Commands!=2||rows[0].Failed!=1{t.Fatal(rows,e)}
- p:=filepath.Join(s.root,"runs",r.ID+".json");st,e:=os.Stat(p);if e!=nil||st.Mode().Perm()!=0600{t.Fatal(st,e)}
+ p:=filepath.Join(s.root,"runs",r.ID+".json");st,e:=os.Stat(p);if e!=nil||!isPrivateFile(st){t.Fatal(st,e)}
  b,e:=os.ReadFile(p);if e!=nil||strings.Contains(string(b),"script")||strings.Contains(string(b),"prompt")||strings.Contains(string(b),"output"){t.Fatal(string(b),e)}
 }
 func TestHistoryBound(t *testing.T){
@@ -88,8 +88,13 @@ func TestPrivateDetailedHistoryAndSession(t *testing.T){
  d:=RunDetail{ID:r.ID,Goal:"local goal",Commands:[]CommandDetail{{Script:"echo test",Output:"test",Exit:0}}}
  if e=s.SaveDetail(d);e!=nil{t.Fatal(e)}
  got,e:=s.Detail(r.ID);if e!=nil||got.Goal!=d.Goal||len(got.Commands)!=1{t.Fatal(got,e)}
- if st,e:=os.Stat(filepath.Join(s.root,"details",r.ID+".json"));e!=nil||st.Mode().Perm()!=0600{t.Fatal(st,e)}
+ if st,e:=os.Stat(filepath.Join(s.root,"details",r.ID+".json"));e!=nil||!isPrivateFile(st){t.Fatal(st,e)}
  if e=s.SaveSession("my-session","previous goal");e!=nil{t.Fatal(e)};if got,e:=s.Session("my-session");e!=nil||got!="previous goal"{t.Fatal(got,e)}
  if e=s.SaveSession("../invalid","x");e==nil{t.Fatal("traversal accepted")}
  if e=s.SaveSession("my-session","");e!=nil{t.Fatal(e)};if got,e:=s.Session("my-session");e!=nil||got!=""{t.Fatal(got,e)}
+}
+
+// Windows does not store Unix permission bits; privacy there comes from the per-user profile ACL.
+func isPrivateFile(st os.FileInfo) bool {
+ return runtime.GOOS=="windows"||st.Mode().Perm()==0600
 }

@@ -13,7 +13,7 @@ func TestPrivateProcedureReuse(t *testing.T){
  if e=s.SaveProcedure(p);e!=nil{t.Fatal(e)}
  if e=s.SaveProcedure(p);e==nil{t.Fatal("overwrite accepted")}
  got,e:=s.Procedure("health");if e!=nil||len(got.Recipes)!=2||got.Recipes[1]!="memory"{t.Fatalf("bad read %+v %v",got,e)}
- st,e:=os.Stat(filepath.Join(s.root,"procedures","health"));if e!=nil||st.Mode().Perm()!=0600{t.Fatal("not private")}
+ st,e:=os.Stat(filepath.Join(s.root,"procedures","health"));if e!=nil||!isPrivateFile(st){t.Fatal("not private")}
  if e=s.RemoveProcedure("../health");e==nil{t.Fatal("traversal accepted")}
  if e=s.RemoveProcedure("health");e!=nil{t.Fatal(e)}
  if e=os.Symlink("/etc/passwd",filepath.Join(s.root,"procedures","evil"));e!=nil{t.Fatal(e)}

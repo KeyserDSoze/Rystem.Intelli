@@ -14,7 +14,7 @@ func TestLocalKnowledge(t *testing.T){
  if e:=s.SaveNote("../bad","secret");e==nil{t.Fatal("traversal accepted")}
  if e:=s.SaveNote("huge",strings.Repeat("x",4097));e==nil{t.Fatal("size accepted")}
  notes,e:=s.SearchNotes("Install Node.js");if e!=nil||len(notes)!=1||notes[0].Name!="node"{t.Fatal(notes,e)}
- st,e:=os.Stat(filepath.Join(s.root,"knowledge","node"));if e!=nil||st.Mode().Perm()!=0600{t.Fatal(st,e)}
+ st,e:=os.Stat(filepath.Join(s.root,"knowledge","node"));if e!=nil||!isPrivateFile(st){t.Fatal(st,e)}
  if e=s.RemoveNote("node");e!=nil{t.Fatal(e)}
  notes,e=s.SearchNotes("node");if e!=nil||len(notes)!=0{t.Fatal(notes,e)}
 }

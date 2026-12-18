@@ -1,1 +1,1 @@
-native acceptance run 5: failure details, benchmarks, nl2sh notice #30
+native acceptance run 6: windows permission tests #30
