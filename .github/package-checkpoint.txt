@@ -1,1 +1,1 @@
-#26 Validate native DEB/RPM package candidate on both Linux architectures.
+#26 Recheck native packages with util-linux installed in the disposable Fedora test container.

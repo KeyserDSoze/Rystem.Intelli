@@ -18,6 +18,8 @@ docker run --rm -v "$PWD/dist:/packages:ro" -e PACKAGE_VERSION="$version" -e PAC
   test ! -e /usr/bin/intelli && test ! -L /usr/bin/rystem && test ! -e /usr/bin/intelli-setup-runtime
 '
 docker run --rm -v "$PWD/dist:/packages:ro" -e PACKAGE_VERSION="$version" -e PACKAGE_ARCH="$rpmarch" fedora:44 bash -euc '
+  # runuser is a test-only dependency missing from the minimal Fedora image.
+  dnf install -y util-linux
   dnf install -y "/packages/rystem-intelli-${PACKAGE_VERSION}-1.${PACKAGE_ARCH}.rpm"
   test "$(stat -c %u /usr/bin/intelli)" = 0
   test "$(runuser -u nobody -- /usr/bin/intelli --version)" = "$PACKAGE_VERSION"
