@@ -192,3 +192,6 @@ a normal user, and remove the package. The release workflow repeats these
 checks (native AMD64) before publishing. No runtime/model downloads or
 generated commands are part of package tests. Record actual runs and
 limitations in #26 before claiming acceptance.
+
+Candidate `814d1e2` first checkpoint [50260231971](https://github.com/KeyserDSoze/Rystem.Intelli/actions/runs/50260231971): both architectures built all four packages, passed metadata/payload/checksum checks and Ubuntu install/version/alias/removal. Fedora installed RPMs but the container smoke failed because the minimal image lacked runuser. Test-only prerequisite corrected in `e0dc951`.
+Checkpoint [50260569038](https://github.com/KeyserDSoze/Rystem.Intelli/actions/runs/50260569038) on `e0dc951`: green native AMD64 and ARM64, Go vet/tests, both formats and both architectures, exact archive payloads, checksums and successful install/version/alias/removal in Ubuntu 24.04 and Fedora 44 containers. No inference or Windows acceptance claimed. Native packages still require separate runtime and model setup for inference.

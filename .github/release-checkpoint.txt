@@ -1,1 +1,1 @@
-Publish v0.0.12: complete help, English-only confirmations, streamed summary (#25)
+#26 Publish first experimental DEB/RPM assets after green native package acceptance 50260569038.
