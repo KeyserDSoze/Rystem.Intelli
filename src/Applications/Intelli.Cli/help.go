@@ -39,8 +39,8 @@ func defineGoalFlags(f *flag.FlagSet)goalFlags{
 type helpCommand struct{usage,text string}
 func printHelp(w io.Writer,prog string,f *flag.FlagSet){
  p:=func(format string,a ...any){fmt.Fprintf(w,format,a...)}
- p("Rystem.Intelli %s - local-first Linux administration agent (also available as intelli and rystem).\n\n",version)
- p("Describe what you want in English or Italian. Intelli looks at your machine, then either runs a\nfixed, reviewed recipe or asks a local model (llama.cpp, no cloud, no GPU) for a plan of Bash steps\nand a verification, runs it after your approval, and repairs failures a bounded number of times.\n\n")
+ p("Rystem.Intelli %s - local-first administration agent for Linux, macOS and Windows (also available as intelli and rystem).\n\n",version)
+ p("Describe what you want in English or Italian. Intelli looks at your machine, then either runs a\nfixed, reviewed recipe or asks a local model (llama.cpp, no cloud, no GPU) for a plan of script steps (Bash, Zsh, PowerShell or cmd, matching your shell)\nand a verification, runs it after your approval, and repairs failures a bounded number of times.\n\n")
  p("USAGE\n  %s [flags] \"goal\"     flags go BEFORE the goal; a flag after it is rejected\n  %s COMMAND ...        see COMMANDS\n\n",prog,prog)
  p("MODES\n  automatic (default)  known read-only commands (such as df -h) run without asking; every other\n                       script is shown and needs your approval first\n  --steps              guided: each step, repair and verification is explained and approved; the goal\n                       is confirmed at the end\n  --dry-run            only show the plan; nothing is executed and no run is recorded\n  --sandbox            experimental isolated shell (bubblewrap); host changes are impossible there\n\n")
  p("COMMANDS\n")
@@ -53,8 +53,8 @@ func printHelp(w io.Writer,prog string,f *flag.FlagSet){
   {"recipe [--dry-run] [--steps] [--no-history] list|NAME","run a fixed, pinned recipe without any model. Mutating recipes need approval; --dry-run shows the full plan."},
   {"procedure [flags] list|show NAME|add NAME RECIPE...|remember NAME RUN_ID|remove NAME|run NAME","named sequences of up to four built-in recipes. run accepts --dry-run, --steps, --offline and --no-history (before run). remember turns a successful recipe run into a procedure."},
   {"inspect services|processes|ports|containers|disks","bounded read-only listings, no shell involved."},
-  {"inspect service [--user] [--config] [--logs] UNIT.service","systemd state of one service; --config adds unit files and --logs the recent journal (may contain secrets; printed locally only)."},
-  {"monitor [--user] [--interval 30s] [--count 10] [--repair] openchamber|UNIT.service","foreground health checks of the managed OpenChamber service or a systemd unit; --repair offers one approved restart."},
+  {"inspect service [--user] [--config] [--logs] UNIT.service","Linux only: systemd state of one service; --config adds unit files and --logs the recent journal (may contain secrets; printed locally only)."},
+  {"monitor [--user] [--interval 30s] [--count 10] [--repair] openchamber|UNIT.service","Linux only: foreground health checks of the managed OpenChamber service or a systemd unit; --repair offers one approved restart."},
   {"knowledge list|search QUERY|add NAME FILE|remember RUN_ID NAME|remove NAME","private local notes (100 notes, 4 KiB each) used with --knowledge. They are untrusted context, never commands."},
   {"history [RUN_ID]","list recent runs (metadata only) or show the recorded details of one run."},
   {"file write NAME SOURCE  /  undo REVISION_ID","write a managed file in Intelli's private state directory with a backup, and restore the previous content if the file is unchanged."},
@@ -63,7 +63,7 @@ func printHelp(w io.Writer,prog string,f *flag.FlagSet){
   {"--version, --help","print the version, or this help."},
  }
  for _,c:=range cmds{p("  %s %s\n      %s\n",prog,c.usage,c.text)}
- p("\nRECIPES (fixed plans, no model): %s\n  node and openchamber install pinned versions in a private directory; openchamber-service adds a\n  loopback-only systemd user service; disk and memory are read-only; openchamber-status and\n  openchamber-repair check and restart the managed service.\n",strings.Join(business.RecipeNames(),", "))
+ p("\nRECIPES (Linux only; fixed plans, no model): %s\n  node and openchamber install pinned versions in a private directory; openchamber-service adds a\n  loopback-only systemd user service; disk and memory are read-only; openchamber-status and\n  openchamber-repair check and restart the managed service.\n",strings.Join(business.RecipeNames(),", "))
  names:=[]string{};for n:=range infrastructures.Models{names=append(names,n)};sort.Strings(names)
  p("\nMODELS: %s\n  nl2sh is the default; lite needs the least memory; coder3 and coder7 are larger and experimental.\n  Complete requests such as \"Install Node.js\" or \"mostrami lo spazio sul disco\" use a recipe directly.\n",strings.Join(names,", "))
  p("\nFLAGS (before the goal; they apply to goals and to chat)\n")

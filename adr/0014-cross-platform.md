@@ -29,3 +29,7 @@ default Ubuntu-24.04). It installs no WSL, distro, CLI, runtime or model, and
 must be replaced by the native build when that is accepted. No WinGet PR or
 Chocolatey publication happens before a real Windows+WSL acceptance run and
 an approved license value.
+
+## Status update
+
+Native acceptance passed on real macOS and Windows hosts (see docs/testing.md). Distribution: archives for darwin and windows-native are built but unreleased; `scripts/generate-homebrew-formula.sh` and `scripts/generate-winget-manifest.ps1` need an approved license value and a published release; Chocolatey publication needs explicit approval. Recipes, procedures and the sandbox stay Linux-only.
