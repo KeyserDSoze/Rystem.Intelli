@@ -31,6 +31,24 @@ for exact commands, migration, scope and limitations. Ubuntu/Debian users
 can enroll the [signed experimental APT repository](docs/apt-repository.md)
 after its successful deployment, then install and upgrade with APT.
 
+## Install with npm or Snap (experimental)
+
+On Linux AMD64 or ARM64, after the packages are published:
+
+```bash
+npm install --global rystem-intelli
+intelli --version
+```
+
+Or install from the Snap Store:
+
+```bash
+sudo snap install rystem-intelli --classic
+intelli --version
+```
+
+Both packages provide `intelli` and `rystem`; set up the local runtime and model separately with `intelli setup`. See [npm and Snap distribution](docs/npm-snap.md) for publication status and limitations.
+
 ## Quick installer (Ubuntu 24.04 / WSL 2)
 
 Review and run the standalone installer, which chooses the highest numeric published release (including prereleases), verifies the checksum and installs the pinned CPU runtime. No clone is required. The optional --deps explicitly installs Ubuntu/Debian prerequisites via APT; --setup starts interactive model selection. Existing Intelli binaries are not overwritten.
