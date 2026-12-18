@@ -2,6 +2,8 @@
 
 Experimental local-first Linux administration agent. Turn natural-language requests into automatically executed or interactively reviewed Bash scripts, use local machine context and research tools, and verify or repair the result. No cloud inference or GPU is required.
 
+> **Native Windows and macOS (preview, unreleased):** the source tree builds native CLIs for Windows (PowerShell, cmd) and macOS (Zsh, Bash). `intelli setup` installs a pinned llama.cpp build and the model on those systems. These builds are not yet published in a release; see [ADR 0014](adr/0014-cross-platform.md) and [testing](docs/testing.md). Recipes, procedures and the sandbox remain Linux-only.
+
 > **Experimental:** Ubuntu is the first target; Windows through Ubuntu on WSL 2 is a documented trial environment, not yet an end-to-end certified platform. Do not run generated scripts on production systems. Native Windows executables are not provided.
 
 ## Quick start

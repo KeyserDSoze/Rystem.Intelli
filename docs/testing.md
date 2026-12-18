@@ -209,3 +209,13 @@ Linux prompt is unchanged. The Windows CI job builds both architectures and
 runs the Chocolatey pack/install/upgrade/uninstall lifecycle. None of this is
 real WSL or native Windows acceptance; record evidence on a disposable host
 before claiming support.
+
+## Native Windows and macOS acceptance (#30-#36)
+
+The `native-acceptance` workflow runs on real GitHub-hosted macOS (`macos-latest`) and Windows (`windows-latest`) hosts. Run [50318961303](https://github.com/KeyserDSoze/Rystem.Intelli/actions/runs/50318961303) on 1690aac succeeded on both.
+
+- macOS: `go vet`, all tests, `intelli doctor`, `intelli setup lite` (pinned runtime plus model) and real-model tests with generated commands never executed.
+- Windows: the runner is an elevated Administrator, which Intelli refuses, so `scripts/ci-windows-standard-user.ps1` runs everything as a temporary standard user: `--version`, `doctor`, a not-elevated check, unit tests (real PowerShell, updater swap of a running executable, alias refresh), `setup` and real-model tests.
+- Per-model planner benchmarks for PowerShell are recorded as evidence, not a gate. The 0.5B `lite` and 3B `coder3` models score well below 100% there (exact-match cases), so no default model changes without more data.
+
+Not covered yet: macOS Intel (no pinned prebuilt runtime), cmd planning benchmarks, Windows 11 ARM64 hardware, real WSL launcher acceptance.
