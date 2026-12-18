@@ -1,1 +1,1 @@
-native acceptance run 7: windows symlink and posix-shell tests #30
+native run 8: failure context

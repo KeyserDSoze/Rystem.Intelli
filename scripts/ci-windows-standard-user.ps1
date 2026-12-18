@@ -58,7 +58,7 @@ try {
         Write-Output "::group::$name"
         $p = Start-Process -FilePath "$env:SystemRoot\System32\cmd.exe" -ArgumentList "/c $name.cmd" -Credential $credential -LoadUserProfile -WorkingDirectory $work -RedirectStandardOutput $out -RedirectStandardError $err -Wait -PassThru
         Get-Content $out -ErrorAction SilentlyContinue | Select-Object -Last 80
-        $failed = Select-String -Path $out -Pattern '^\s*--- FAIL|^panic:|^FAIL\s' -Context 0, 6 -ErrorAction SilentlyContinue
+        $failed = Select-String -Path $out -Pattern '^\s*--- FAIL|^panic:|^FAIL\s' -Context 8, 2 -ErrorAction SilentlyContinue
         if ($failed) { Write-Output '--- failure details ---'; $failed | ForEach-Object { $_.ToString() } | Select-Object -First 80 }
         Get-Content $err -ErrorAction SilentlyContinue | Select-Object -Last 40
         Write-Output "exit code: $($p.ExitCode)"
