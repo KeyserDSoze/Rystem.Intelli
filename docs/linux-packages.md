@@ -49,14 +49,12 @@ The runtime helper keeps the same pinned upstream archive and checksum as the st
 
 ## Updates and removal
 
-Native packages own `/usr/bin/intelli` and `/usr/bin/rystem`. Do not use `intelli update` for these installations (the current updater refuses non-user-owned executables). Download the newer package, verify its checksum, and use the same local `apt install ./...deb` or `dnf install ./...rpm` command. Remove using `sudo apt remove rystem-intelli` or `sudo dnf remove rystem-intelli`. User settings, caches, downloaded models and runtimes remain untouched by the package manager.
+Native packages own `/usr/bin/intelli` and `/usr/bin/rystem`. Do not use `intelli update` for these installations (the current updater refuses non-user-owned executables). If enrolled in the signed APT channel, run `sudo apt update` and `sudo apt install --only-upgrade rystem-intelli`. Otherwise download the newer package, verify its checksum, and use the same local `apt install ./...deb` or `dnf install ./...rpm` command. Remove using `sudo apt remove rystem-intelli` or `sudo dnf remove rystem-intelli`. User settings, caches, downloaded models and runtimes remain untouched by the package manager.
 
 If switching from the standalone installer, check `type -a intelli rystem` and `command -v intelli`. A previous `~/.local/bin/intelli` or alias may take precedence. Review and remove or move only the earlier user-owned Intelli CLI/alias if desired; do not delete the runtime/model directories. Use `/usr/bin/intelli --version` to check the packaged binary directly. The package does not touch the previous installation.
 
-## Future public APT repository
+## Signed public APT repository
 
-A `.deb` attached to a GitHub Release is a local installable file, not an APT repository. To make `sudo apt install rystem-intelli` and normal `apt upgrade` work after one-time enrollment, host the packages plus architecture-specific `Packages` indexes and signed `Release`/`InRelease` metadata on a public HTTPS endpoint (e.g. GitHub Pages or object storage). Use a dedicated signing key and distribute its public key with a verified fingerprint. Users add a deb822 `.sources` entry pointing at the endpoint with `Signed-By` scoped to that key, then run `sudo apt update` and `sudo apt install rystem-intelli`. Never use `trusted=yes` or disable apt-secure.
-
-A repository can publish only versions selected for a channel, e.g. experimental versus stable. Keep signing keys in a protected GitHub environment secret or external signing service; don't commit private keys. Build and verify the four packages before updating any repository. Preserve prior package/index integrity and publish metadata atomically. See [APT archive authentication](https://manpages.debian.org/testing/apt/apt-secure.8.en.html). No public APT or DNF repository is configured by this change; native packages are downloadable release assets.
+See [signed APT repository](apt-repository.md) for experimental enrollment, fingerprint verification, install, upgrade, removal and publishing details. RPM files remain downloadable release assets.
 
 The source repository currently has no declared license. The RPM metadata uses `NOASSERTION`, not an invented open-source license. The owner should choose and add an explicit license before wider redistribution or submission to distribution archives.

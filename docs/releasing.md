@@ -26,6 +26,4 @@ Dispatch it manually or explicitly change .github/package-checkpoint.txt.
 No ordinary push publishes packages. See [native Linux packages](linux-packages.md).
 
 The packages are experimental, including the RPM package; this does not
-certify model or runtime support on additional distros. Github Releases
-is the only package distribution endpoint for now. A signed public APT
-repository is separate work.
+certify model or runtime support on additional distros. The signed experimental APT Pages workflow (#27) runs after the successful release job, or independently via Actions > Publish signed APT repository / explicit .github/apt-checkpoint.txt. It also refreshes signed metadata weekly. A failed Pages job does not undo a published GitHub release; rerun the APT workflow after fixing the error, rather than consuming another version. See [APT repository maintenance](apt-repository.md).

@@ -1,0 +1,89 @@
+name: Publish signed APT repository
+on:
+  workflow_dispatch:
+  workflow_call:
+    secrets:
+      APT_GPG_PRIVATE_KEY:
+        required: true
+      APT_GPG_PASSPHRASE:
+        required: true
+  push:
+    branches: [main]
+    paths: ['.github/apt-checkpoint.txt']
+  schedule:
+    - cron: '21 4 * * 1'
+permissions:
+  contents: read
+concurrency:
+  group: intelli-apt-pages
+  cancel-in-progress: false
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    outputs:
+      version: ${{ steps.metadata.outputs.version }}
+      fingerprint: ${{ steps.metadata.outputs.fingerprint }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          sudo apt-get update -q
+          sudo apt-get install -y dpkg-dev gnupg gpgv
+          for script in scripts/*apt-repository.sh; do bash -n "$script"; done
+      - name: Fetch and verify published DEBs and build indexes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/prepare-apt-repository.sh "$RUNNER_TEMP/apt-site"
+      - name: Sign repository with dedicated key
+        env:
+          APT_GPG_PRIVATE_KEY: ${{ secrets.APT_GPG_PRIVATE_KEY }}
+          APT_GPG_PASSPHRASE: ${{ secrets.APT_GPG_PASSPHRASE }}
+          APT_GPG_FINGERPRINT: ${{ vars.APT_GPG_FINGERPRINT }}
+        run: bash scripts/sign-apt-repository.sh "$RUNNER_TEMP/apt-site"
+      - name: Export public metadata and test before deploying
+        id: metadata
+        run: |
+          site="$RUNNER_TEMP/apt-site"
+          version="$(cat "$site/apt/latest-version.txt")"
+          fingerprint="$(cat "$site/apt/fingerprint.txt")"
+          bash scripts/smoke-apt-repository.sh "$site" "$version" "$fingerprint"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "fingerprint=$fingerprint" >> "$GITHUB_OUTPUT"
+          printf '%s\n' '<!doctype html><html lang="en"><meta charset="utf-8"><title>Rystem.Intelli APT repository</title><h1>Rystem.Intelli</h1><p>Experimental signed APT repository for AMD64 and ARM64.</p><p><a href="https://github.com/KeyserDSoze/Rystem.Intelli/blob/main/docs/apt-repository.md">Installation instructions</a> | <a href="apt/public-key.asc">Public signing key</a> | <a href="apt/fingerprint.txt">Fingerprint</a></p></html>' > "$site/index.html"
+          touch "$site/.nojekyll"
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: ${{ runner.temp }}/apt-site
+  deploy:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: deployment
+  verify:
+    needs: [build, deploy]
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install from public HTTPS APT repository
+        env:
+          EXPECTED_VERSION: ${{ needs.build.outputs.version }}
+          EXPECTED_FINGERPRINT: ${{ needs.build.outputs.fingerprint }}
+        run: |
+          bash scripts/smoke-apt-repository.sh https://keyserdsoze.github.io/Rystem.Intelli/apt/ "$EXPECTED_VERSION" "$EXPECTED_FINGERPRINT"

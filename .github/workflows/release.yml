@@ -76,3 +76,13 @@ jobs:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
           gh release create "v$VERSION" dist/*.tar.gz dist/SHA256SUMS dist/*.deb dist/*.rpm dist/SHA256SUMS.packages --target "$GITHUB_SHA" --title "Intelli v$VERSION (experimental)" --generate-notes --prerelease
+  apt:
+    needs: release
+    uses: ./.github/workflows/apt-pages.yml
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    secrets:
+      APT_GPG_PRIVATE_KEY: ${{ secrets.APT_GPG_PRIVATE_KEY }}
+      APT_GPG_PASSPHRASE: ${{ secrets.APT_GPG_PASSPHRASE }}

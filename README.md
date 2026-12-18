@@ -27,8 +27,9 @@ with APT or DNF. The packaged `intelli-setup-runtime` helper is run
 separately as a normal user before `intelli setup` on Ubuntu 24.04.
 Use package-manager upgrades instead of `intelli update` for these
 system-owned installations. See [native Linux packages](docs/linux-packages.md)
-for exact commands, migration, scope and limitations. No public APT
-repository is configured yet.
+for exact commands, migration, scope and limitations. Ubuntu/Debian users
+can enroll the [signed experimental APT repository](docs/apt-repository.md)
+after its successful deployment, then install and upgrade with APT.
 
 ## Quick installer (Ubuntu 24.04 / WSL 2)
 
