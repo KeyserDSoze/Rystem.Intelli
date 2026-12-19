@@ -66,11 +66,17 @@ try {
     New-Item -ItemType Directory -Force -Path $OutputDirectory | Out-Null
     $package = Join-Path $OutputDirectory "rystem-intelli.$Version.nupkg"
     if (Test-Path -LiteralPath $package) { throw "Refusing to overwrite existing package: $package" }
-    [IO.Compression.ZipFile]::CreateFromDirectory($work, $package, [IO.Compression.CompressionLevel]::Optimal, $false)
+    # choco pack writes the complete OPC package (content types, relationships, core properties) that the
+    # community repository requires; a plain zip of the files is rejected with 'Package does not contain a manifest'.
+    if (-not (Get-Command choco -ErrorAction SilentlyContinue)) { throw 'Chocolatey (choco) is required to build the package.' }
+    Push-Location $work
+    try { choco pack $nuspecPath --out $OutputDirectory --limit-output | Out-Null; if ($LASTEXITCODE -ne 0) { throw "choco pack failed with exit $LASTEXITCODE." } }
+    finally { Pop-Location }
+    if (-not (Test-Path -LiteralPath $package -PathType Leaf)) { throw "choco pack did not create $package." }
     $check = [IO.Compression.ZipFile]::OpenRead($package)
     try {
         $entries = @($check.Entries | ForEach-Object FullName)
-        foreach ($required in @('rystem-intelli.nuspec', 'tools/intelli.exe', 'tools/rystem.exe')) {
+        foreach ($required in @('rystem-intelli.nuspec', 'tools/intelli.exe', 'tools/rystem.exe', '_rels/.rels', '[Content_Types].xml')) {
             if ($entries -cnotcontains $required) { throw "Chocolatey package is missing $required." }
         }
     }
