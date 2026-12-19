@@ -8,7 +8,9 @@
     <owners>Rystem.Intelli contributors</owners>
     <projectUrl>https://github.com/KeyserDSoze/Rystem.Intelli</projectUrl>
     <licenseUrl>https://github.com/KeyserDSoze/Rystem.Intelli/blob/main/LICENSE</licenseUrl>
-    <projectSourceUrl>https://github.com/KeyserDSoze/Rystem.Intelli</projectSourceUrl>
+    <projectSourceUrl>https://github.com/KeyserDSoze/Rystem.Intelli/tree/main/src</projectSourceUrl>
+    <packageSourceUrl>https://github.com/KeyserDSoze/Rystem.Intelli/tree/main/packaging/windows/chocolatey</packageSourceUrl>
+    <releaseNotes>https://github.com/KeyserDSoze/Rystem.Intelli/releases/tag/v__RELEASE__</releaseNotes>
     <bugTrackerUrl>https://github.com/KeyserDSoze/Rystem.Intelli/issues</bugTrackerUrl>
     <requireLicenseAcceptance>false</requireLicenseAcceptance>
     <description>__DESCRIPTION__</description>

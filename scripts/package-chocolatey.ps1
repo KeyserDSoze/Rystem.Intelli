@@ -48,6 +48,29 @@ try {
     $rystemHash = (Get-FileHash -LiteralPath (Join-Path $tools 'rystem.exe') -Algorithm SHA256).Hash
     if ($intelliHash -cne $rystemHash) { throw 'intelli.exe and rystem.exe must be identical launcher builds.' }
 
+    # The community repository requires LICENSE.txt and VERIFICATION.txt beside embedded binaries.
+    $licenseFile = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..\LICENSE')).Path
+    [IO.File]::WriteAllText((Join-Path $tools 'LICENSE.txt'), "From: https://github.com/KeyserDSoze/Rystem.Intelli/blob/main/LICENSE`r`n`r`n" + [IO.File]::ReadAllText($licenseFile), [Text.UTF8Encoding]::new($false))
+    $assetName = [IO.Path]::GetFileName($archive)
+    $verification = @"
+VERIFICATION
+Verification is intended to assist the Chocolatey moderators and community in verifying that this package's contents are trustworthy.
+
+The binaries (intelli.exe and rystem.exe, identical copies) are built by the project from source in GitHub Actions and published in the GitHub release v$Version:
+  https://github.com/KeyserDSoze/Rystem.Intelli/releases/tag/v$Version
+
+To verify:
+  1. Download $assetName from that release:
+     https://github.com/KeyserDSoze/Rystem.Intelli/releases/download/v$Version/$assetName
+  2. Its SHA-256 must be: $actual
+     (also listed in the release asset SHA256SUMS). PowerShell: Get-FileHash $assetName -Algorithm SHA256
+  3. The extracted intelli.exe and rystem.exe must have SHA-256: $intelliHash
+     PowerShell: Get-FileHash intelli.exe -Algorithm SHA256
+
+Source code: https://github.com/KeyserDSoze/Rystem.Intelli (build: scripts/build.sh).
+"@
+    [IO.File]::WriteAllText((Join-Path $tools 'VERIFICATION.txt'), $verification, [Text.UTF8Encoding]::new($false))
+
     if ($Flavor -eq 'Native') {
         $title = 'Rystem Intelli'
         $summary = 'Local-first administration agent: intelli and rystem commands for Windows, macOS and Linux.'
@@ -58,7 +81,7 @@ try {
         $summary = 'Launches the Linux Intelli CLI from Windows using WSL 2.'
         $description = 'Windows command launchers for Rystem Intelli running inside an explicitly installed Ubuntu distribution on WSL 2. This package does not install WSL, Ubuntu, the Linux CLI, its AI runtime, or model weights. This is not native Windows administration support.'
     }
-    $nuspec = (Get-Content -LiteralPath $template -Raw).Replace('__VERSION__', $Version).Replace('__TITLE__', $title).Replace('__SUMMARY__', $summary).Replace('__DESCRIPTION__', $description)
+    $nuspec = (Get-Content -LiteralPath $template -Raw).Replace('__VERSION__', $Version).Replace('__RELEASE__', $Version).Replace('__TITLE__', $title).Replace('__SUMMARY__', $summary).Replace('__DESCRIPTION__', $description)
     $nuspecPath = Join-Path $work 'rystem-intelli.nuspec'
     [IO.File]::WriteAllText($nuspecPath, $nuspec, [Text.UTF8Encoding]::new($false))
     Add-Type -AssemblyName System.IO.Compression.FileSystem
@@ -76,7 +99,7 @@ try {
     $check = [IO.Compression.ZipFile]::OpenRead($package)
     try {
         $entries = @($check.Entries | ForEach-Object FullName)
-        foreach ($required in @('rystem-intelli.nuspec', 'tools/intelli.exe', 'tools/rystem.exe', '_rels/.rels', '[Content_Types].xml')) {
+        foreach ($required in @('rystem-intelli.nuspec', 'tools/intelli.exe', 'tools/rystem.exe', 'tools/LICENSE.txt', 'tools/VERIFICATION.txt', '_rels/.rels', '[Content_Types].xml')) {
             if ($entries -cnotcontains $required) { throw "Chocolatey package is missing $required." }
         }
     }
