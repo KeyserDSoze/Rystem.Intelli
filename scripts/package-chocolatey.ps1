@@ -56,14 +56,14 @@ try {
 VERIFICATION
 Verification is intended to assist the Chocolatey moderators and community in verifying that this package's contents are trustworthy.
 
-The binaries (intelli.exe and rystem.exe, identical copies) are built by the project from source in GitHub Actions and published in the GitHub release v$Version:
-  https://github.com/KeyserDSoze/Rystem.Intelli/releases/tag/v$Version
+The binaries (intelli.exe and rystem.exe, identical copies) are built by the project from source in GitHub Actions and published in the GitHub release v${Version}:
+  https://github.com/KeyserDSoze/Rystem.Intelli/releases/tag/v${Version}
 
 To verify:
-  1. Download $assetName from that release:
-     https://github.com/KeyserDSoze/Rystem.Intelli/releases/download/v$Version/$assetName
+  1. Download ${assetName} from that release:
+     https://github.com/KeyserDSoze/Rystem.Intelli/releases/download/v${Version}/${assetName}
   2. Its SHA-256 must be: $actual
-     (also listed in the release asset SHA256SUMS). PowerShell: Get-FileHash $assetName -Algorithm SHA256
+     (also listed in the release asset SHA256SUMS). PowerShell: Get-FileHash ${assetName} -Algorithm SHA256
   3. The extracted intelli.exe and rystem.exe must have SHA-256: $intelliHash
      PowerShell: Get-FileHash intelli.exe -Algorithm SHA256
 
