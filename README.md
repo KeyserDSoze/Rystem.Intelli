@@ -54,9 +54,9 @@ intelli --version
 
 Both Windows and macOS builds are tested on real hosts in CI, but they are experimental. Recipes, procedures and the sandbox are Linux-only.
 
-## Install with npm or Snap (experimental, Linux)
+## Install with npm or Snap (experimental)
 
-On Linux AMD64 or ARM64, once the package version you need is published on npm (`npm view rystem-intelli version` shows the latest one):
+npm works on Linux, macOS and Windows (AMD64 or ARM64; Snap is Linux-only), once the package version you need is published on npm (`npm view rystem-intelli version` shows the latest one):
 
 ```bash
 npm install --global rystem-intelli
