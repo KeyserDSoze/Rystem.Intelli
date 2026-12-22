@@ -44,3 +44,12 @@ jobs:
           if ((& intelli --version) -ne $env:V) { throw 'intelli version mismatch' }
           if ((& rystem --version) -ne $env:V) { throw 'rystem version mismatch' }
           winget uninstall --manifest "$env:RUNNER_TEMP\manifest" --accept-source-agreements --disable-interactivity
+  windows-install:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install the published release as a standard user with install.ps1
+        shell: pwsh
+        env:
+          V: ${{ inputs.version }}
+        run: ./scripts/ci-install-windows-user.ps1 -Version $env:V
