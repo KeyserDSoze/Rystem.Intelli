@@ -29,3 +29,14 @@ Add the contents of `snapcraft-login.txt` as the GitHub Actions repository secre
 ## Release flow
 
 The release workflow creates the npm tarball alongside the existing Linux release assets. npm publication and Snap Store upload are separate manual workflows so an account setup or Store review cannot fail or block the existing GitHub, DEB/RPM and APT release. Snap workflows always build artifacts; Store publication is skipped when the Store credential secret is absent.
+
+## Windows and macOS channels
+
+- **Homebrew (macOS):** tap `KeyserDSoze/homebrew-tap`, formula generated from the published darwin archives by `scripts/generate-homebrew-formula.sh`. Live for 0.0.15 and checked on a real Mac in CI.
+- **Windows script:** `scripts/install.ps1` installs the native zip for the current user and checks SHA-256. Checked on real Windows in CI for 0.0.15 (standard user, no Administrator).
+- **WinGet:** PR microsoft/winget-pkgs#510736 is awaiting moderator review. Not available until merged.
+- **Chocolatey:** package `rystem-intelli` 0.0.15 is in community moderation. Not installable until approved.
+
+## npm status
+
+`npm view rystem-intelli versions` lists 0.0.14 as the latest published version. 0.0.15 is not published yet: the publish workflow only stages it (`npm stage publish`), so the owner must approve it on npmjs.com. The npm package is Linux-only (`"os": ["linux"]`) by design.

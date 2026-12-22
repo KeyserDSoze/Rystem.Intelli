@@ -33,9 +33,30 @@ for exact commands, migration, scope and limitations. Ubuntu/Debian users
 can enroll the [signed experimental APT repository](docs/apt-repository.md)
 after its successful deployment, then install and upgrade with APT.
 
-## Install with npm or Snap (experimental)
+## Install on Windows and macOS (native, experimental)
 
-On Linux AMD64 or ARM64, after the packages are published:
+**Windows** (normal PowerShell, not Administrator; installs for the current user only):
+
+```powershell
+irm https://raw.githubusercontent.com/KeyserDSoze/Rystem.Intelli/main/scripts/install.ps1 | iex
+```
+
+Or, to choose the release and add the folder to PATH, download `scripts/install.ps1` and run `.\install.ps1 -Version 0.0.15 -AddToPath`. The script verifies the SHA-256 of the release archive before installing. Then run `intelli --version` and `intelli setup`.
+
+**Windows (WinGet and Chocolatey):** submitted, not yet available. See [distribution status](docs/npm-snap.md#windows-and-macos-channels).
+
+**macOS** (Homebrew):
+
+```bash
+brew install KeyserDSoze/tap/intelli
+intelli --version
+```
+
+Both Windows and macOS builds are tested on real hosts in CI, but they are experimental. Recipes, procedures and the sandbox are Linux-only.
+
+## Install with npm or Snap (experimental, Linux)
+
+On Linux AMD64 or ARM64, once the package version you need is published on npm (`npm view rystem-intelli version` shows the latest one):
 
 ```bash
 npm install --global rystem-intelli
