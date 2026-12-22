@@ -68,7 +68,9 @@ async function main() {
     fs.mkdirSync(unpacked, { recursive: true });
     // GNU tar (Linux) and bsdtar (macOS, Windows 10+) both read the archive; bsdtar detects zip itself.
     const tarArgs = ['--extract', ...(target.gzip ? ['--gzip'] : []), '--file', archive, '--directory', unpacked, '--no-same-owner', '--no-same-permissions', target.executable];
-    const extracted = spawnSync('tar', tarArgs, { encoding: 'utf8' });
+    // On Windows use the system bsdtar: a GNU tar earlier in PATH (Git for Windows) reads "C:\..." as host:path.
+    const tarProgram = process.platform === 'win32' ? path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'tar.exe') : 'tar';
+    const extracted = spawnSync(tarProgram, tarArgs, { encoding: 'utf8' });
     if (extracted.error) throw extracted.error;
     if (extracted.status !== 0) throw new Error(extracted.stderr || 'could not extract Intelli');
     if (!fs.statSync(stagedBinary).isFile()) throw new Error('release archive did not contain ' + target.executable);
