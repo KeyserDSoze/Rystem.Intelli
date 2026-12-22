@@ -53,3 +53,28 @@ jobs:
         env:
           V: ${{ inputs.version }}
         run: ./scripts/ci-install-windows-user.ps1 -Version $env:V
+  npm:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Unit tests of the platform mapping
+        run: node --test npm/rystem-intelli/scripts/install.test.js
+      - name: Pack the package for the published release and install it globally
+        shell: bash
+        env:
+          V: ${{ inputs.version }}
+        run: |
+          npm --prefix npm/rystem-intelli version "$V" --no-git-tag-version --allow-same-version
+          mkdir -p "$RUNNER_TEMP/out"
+          npm pack ./npm/rystem-intelli --pack-destination "$RUNNER_TEMP/out"
+          npm install --global --no-audit --no-fund "$RUNNER_TEMP/out/rystem-intelli-$V.tgz"
+          test "$(intelli --version)" = "$V"
+          test "$(rystem --version)" = "$V"
+          npm uninstall --global rystem-intelli

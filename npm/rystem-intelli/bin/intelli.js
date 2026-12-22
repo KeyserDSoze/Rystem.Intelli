@@ -4,7 +4,7 @@
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 
-const executable = path.join(__dirname, '..', 'vendor', 'intelli');
+const executable = path.join(__dirname, '..', 'vendor', process.platform === 'win32' ? 'intelli.exe' : 'intelli');
 const result = spawnSync(executable, process.argv.slice(2), { stdio: 'inherit' });
 
 if (result.error) {

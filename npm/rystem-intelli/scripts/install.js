@@ -23,26 +23,35 @@ async function download(url, destination) {
   await pipeline(Readable.fromWeb(response.body), fs.createWriteStream(destination, { mode: 0o600 }));
 }
 
-async function main() {
-  if (process.platform !== 'linux') fail('only Linux is supported.');
+// Maps Node's platform/arch to the release asset, the archive tool arguments and the executable name.
+function plan(version, platform, arch) {
   const architectures = { x64: 'amd64', arm64: 'arm64' };
-  const architecture = architectures[process.arch];
-  if (!architecture) fail(`unsupported architecture: ${process.arch}`);
+  const architecture = architectures[arch];
+  if (!architecture) throw new Error(`unsupported architecture: ${arch}`);
+  if (platform === 'linux') return { asset: `intelli-${version}-linux-${architecture}.tar.gz`, executable: 'intelli', gzip: true };
+  if (platform === 'darwin') return { asset: `intelli-${version}-darwin-${architecture}.tar.gz`, executable: 'intelli', gzip: true };
+  if (platform === 'win32') return { asset: `intelli-${version}-windows-native-${architecture}.zip`, executable: 'intelli.exe', gzip: false };
+  throw new Error(`unsupported platform: ${platform}`);
+}
+
+async function main() {
+  let target;
+  try { target = plan(packageInfo.version, process.platform, process.arch); } catch (error) { fail(error.message); }
   if (!/^0\.0\.(0|[1-9][0-9]{0,8})$/.test(packageInfo.version)) {
     fail(`invalid package version: ${packageInfo.version}`);
   }
 
   const version = packageInfo.version;
   const tag = `v${version}`;
-  const asset = `intelli-${version}-linux-${architecture}.tar.gz`;
+  const asset = target.asset;
   const base = `https://github.com/KeyserDSoze/Rystem.Intelli/releases/download/${tag}`;
   const work = fs.mkdtempSync(path.join(os.tmpdir(), 'rystem-intelli-'));
   const archive = path.join(work, asset);
   const manifest = path.join(work, 'SHA256SUMS');
   const unpacked = path.join(work, 'unpacked');
   const vendor = path.join(__dirname, '..', 'vendor');
-  const stagedBinary = path.join(unpacked, 'intelli');
-  const finalBinary = path.join(vendor, 'intelli');
+  const stagedBinary = path.join(unpacked, target.executable);
+  const finalBinary = path.join(vendor, target.executable);
 
   try {
     await download(`${base}/SHA256SUMS`, manifest);
@@ -57,13 +66,12 @@ async function main() {
     if (digest.toLowerCase() !== match[1].toLowerCase()) throw new Error('archive SHA-256 mismatch');
 
     fs.mkdirSync(unpacked, { recursive: true });
-    const extracted = spawnSync('tar', [
-      '--extract', '--gzip', '--file', archive, '--directory', unpacked,
-      '--no-same-owner', '--no-same-permissions', 'intelli'
-    ], { encoding: 'utf8' });
+    // GNU tar (Linux) and bsdtar (macOS, Windows 10+) both read the archive; bsdtar detects zip itself.
+    const tarArgs = ['--extract', ...(target.gzip ? ['--gzip'] : []), '--file', archive, '--directory', unpacked, '--no-same-owner', '--no-same-permissions', target.executable];
+    const extracted = spawnSync('tar', tarArgs, { encoding: 'utf8' });
     if (extracted.error) throw extracted.error;
     if (extracted.status !== 0) throw new Error(extracted.stderr || 'could not extract Intelli');
-    if (!fs.statSync(stagedBinary).isFile()) throw new Error('release archive did not contain intelli');
+    if (!fs.statSync(stagedBinary).isFile()) throw new Error('release archive did not contain ' + target.executable);
 
     const versionCheck = spawnSync(stagedBinary, ['--version'], { encoding: 'utf8' });
     if (versionCheck.error || versionCheck.status !== 0 || versionCheck.stdout.trim() !== version) {
@@ -71,11 +79,12 @@ async function main() {
     }
 
     fs.mkdirSync(vendor, { recursive: true });
-    fs.chmodSync(stagedBinary, 0o755);
+    if (process.platform !== 'win32') fs.chmodSync(stagedBinary, 0o755);
     fs.renameSync(stagedBinary, finalBinary);
   } finally {
     fs.rmSync(work, { recursive: true, force: true });
   }
 }
 
-main().catch((error) => fail(error.message));
+module.exports = { plan };
+if (require.main === module) main().catch((error) => fail(error.message));

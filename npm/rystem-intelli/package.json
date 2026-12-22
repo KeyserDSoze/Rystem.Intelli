@@ -1,8 +1,8 @@
 {
   "name": "rystem-intelli",
   "version": "0.0.0",
-  "description": "Local-first Linux administration agent with a small local AI model",
-  "license": "UNLICENSED",
+  "description": "Local-first administration agent (Linux, macOS, Windows) with a small local AI model",
+  "license": "Unlicense",
   "homepage": "https://github.com/KeyserDSoze/Rystem.Intelli",
   "repository": {
     "type": "git",
@@ -15,7 +15,9 @@
     "node": ">=18"
   },
   "os": [
-    "linux"
+    "linux",
+    "darwin",
+    "win32"
   ],
   "cpu": [
     "x64",
