@@ -1,1 +1,1 @@
-#30 Publish v0.0.14 with native macOS/Windows archives after green native acceptance 50318961303 and the Unlicense.
+#30 Publish next patch: npm for macOS/Windows, install.ps1 fixes, Chocolatey VERIFICATION. Acceptance runs 51085374381 and 50991451922.
