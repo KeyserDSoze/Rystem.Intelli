@@ -78,7 +78,9 @@ try {
         }
     )
     if ($expected.Count -ne 1) { throw "SHA256SUMS must contain exactly one checksum for $asset" }
-    $actual = (Get-FileHash -LiteralPath (Join-Path $work $asset) -Algorithm SHA256).Hash.ToLowerInvariant()
+    # .NET hashing: Get-FileHash is not guaranteed to be loaded in every PowerShell session.
+    $sha = [Security.Cryptography.SHA256]::Create()
+    try { $actual = [BitConverter]::ToString($sha.ComputeHash([IO.File]::ReadAllBytes((Join-Path $work $asset)))).Replace('-', '').ToLowerInvariant() } finally { $sha.Dispose() }
     if ($actual -cne $expected[0]) { throw 'SHA-256 mismatch; nothing was installed.' }
 
     $extract = Join-Path $work 'files'
