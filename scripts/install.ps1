@@ -84,7 +84,9 @@ try {
     if ($actual -cne $expected[0]) { throw 'SHA-256 mismatch; nothing was installed.' }
 
     $extract = Join-Path $work 'files'
-    Expand-Archive -LiteralPath (Join-Path $work $asset) -DestinationPath $extract
+    # Windows PowerShell 5.1 needs the compression assembly loaded before ZipFile is used.
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    [IO.Compression.ZipFile]::ExtractToDirectory((Join-Path $work $asset), $extract)
     foreach ($name in 'intelli.exe', 'rystem.exe') {
         if (-not (Test-Path -LiteralPath (Join-Path $extract $name) -PathType Leaf)) { throw "The archive is missing $name" }
     }
