@@ -6,6 +6,11 @@ on:
         description: Published Intelli release version, without v prefix (0.0.N)
         required: true
         type: string
+      prerelease:
+        description: Pre-release suffix for the Chocolatey version (the GitHub release is marked pre-release); empty for a stable release
+        required: false
+        default: '-beta'
+        type: string
       publish:
         description: Publish to the public Chocolatey feed (only after Windows acceptance)
         required: true
@@ -22,6 +27,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_VERSION: ${{ inputs.version }}
+          PRERELEASE: ${{ inputs.prerelease }}
         shell: pwsh
         run: |
           if ($env:RELEASE_VERSION -notmatch '^0\.0\.(0|[1-9][0-9]{0,8})$') { throw 'Invalid release version.' }
@@ -32,7 +38,7 @@ jobs:
           New-Item -ItemType Directory -Force $releaseDir | Out-Null
           gh release download $tag --repo KeyserDSoze/Rystem.Intelli --dir $releaseDir --pattern "intelli-$env:RELEASE_VERSION-windows-native-amd64.zip" --pattern SHA256SUMS
           if ($LASTEXITCODE -ne 0) { throw 'Could not download the published Windows asset and checksums.' }
-          $package = ./scripts/package-chocolatey.ps1 -Version $env:RELEASE_VERSION -ReleaseDirectory $releaseDir -OutputDirectory "$env:RUNNER_TEMP\chocolatey"
+          $package = ./scripts/package-chocolatey.ps1 -Version $env:RELEASE_VERSION -ReleaseDirectory $releaseDir -OutputDirectory "$env:RUNNER_TEMP\chocolatey" -PrereleaseSuffix $env:PRERELEASE
           "PACKAGE_PATH=$package" >> $env:GITHUB_ENV
       - uses: actions/upload-artifact@v4
         with:

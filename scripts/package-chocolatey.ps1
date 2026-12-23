@@ -2,7 +2,9 @@ param(
     [Parameter(Mandatory = $true)][string]$Version,
     [Parameter(Mandatory = $true)][string]$ReleaseDirectory,
     [Parameter(Mandatory = $true)][string]$OutputDirectory,
-    [ValidateSet('Native', 'Wsl')][string]$Flavor = 'Native'
+    [ValidateSet('Native', 'Wsl')][string]$Flavor = 'Native',
+    # Releases marked as pre-release on GitHub must be Chocolatey pre-release versions (for example 0.0.17-beta).
+    [ValidatePattern('^(|-(alpha|beta|rc)[0-9]{0,3})$')][string]$PrereleaseSuffix = ''
 )
 $ErrorActionPreference = 'Stop'
 
@@ -81,13 +83,13 @@ Source code: https://github.com/KeyserDSoze/Rystem.Intelli (build: scripts/build
         $summary = 'Launches the Linux Intelli CLI from Windows using WSL 2.'
         $description = 'Windows command launchers for Rystem Intelli running inside an explicitly installed Ubuntu distribution on WSL 2. This package does not install WSL, Ubuntu, the Linux CLI, its AI runtime, or model weights. This is not native Windows administration support.'
     }
-    $nuspec = (Get-Content -LiteralPath $template -Raw).Replace('__VERSION__', $Version).Replace('__RELEASE__', $Version).Replace('__TITLE__', $title).Replace('__SUMMARY__', $summary).Replace('__DESCRIPTION__', $description)
+    $nuspec = (Get-Content -LiteralPath $template -Raw).Replace('__VERSION__', ($Version + $PrereleaseSuffix)).Replace('__RELEASE__', $Version).Replace('__TITLE__', $title).Replace('__SUMMARY__', $summary).Replace('__DESCRIPTION__', $description)
     $nuspecPath = Join-Path $work 'rystem-intelli.nuspec'
     [IO.File]::WriteAllText($nuspecPath, $nuspec, [Text.UTF8Encoding]::new($false))
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     $OutputDirectory = [IO.Path]::GetFullPath($OutputDirectory)
     New-Item -ItemType Directory -Force -Path $OutputDirectory | Out-Null
-    $package = Join-Path $OutputDirectory "rystem-intelli.$Version.nupkg"
+    $package = Join-Path $OutputDirectory "rystem-intelli.$Version$PrereleaseSuffix.nupkg"
     if (Test-Path -LiteralPath $package) { throw "Refusing to overwrite existing package: $package" }
     # choco pack writes the complete OPC package (content types, relationships, core properties) that the
     # community repository requires; a plain zip of the files is rejected with 'Package does not contain a manifest'.
