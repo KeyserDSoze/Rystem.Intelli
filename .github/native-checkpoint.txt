@@ -1,1 +1,1 @@
-native run 9: windows symlink refusal
+native acceptance: guided first-run setup #30

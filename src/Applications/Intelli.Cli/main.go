@@ -24,6 +24,7 @@ var prog="intelli"
 func main(){if e:=run();e!=nil{if errors.Is(e,flag.ErrHelp){return};fmt.Fprintln(os.Stderr,"Intelli:",safe(e.Error()));os.Exit(1)}}
 func run()error{
  prog=programName(os.Args[0]);infrastructures.UserAgent="Rystem.Intelli/"+version
+ if len(os.Args)>1&&(os.Args[1]=="--setup"||os.Args[1]=="-setup"){os.Args[1]="setup"}
  if len(os.Args)==2 && (os.Args[1]=="--version"||os.Args[1]=="version"){fmt.Println(version);return nil}
  if infrastructures.IsPrivileged(){return fmt.Errorf("run as a normal user, not root or Administrator")}
  ctx,stop:=signal.NotifyContext(context.Background(),os.Interrupt,syscall.SIGTERM);defer stop()
@@ -55,6 +56,22 @@ func run()error{
  ask:=prompts.confirm
  env:=infrastructures.CurrentEnvironment()
  nl2shNote:="";if env.Execution==domains.ShellPowerShell||env.Execution==domains.ShellCmd{nl2shNote="; writes Bash, not recommended for "+env.Execution.Label()}
+ // doSetup installs the AI runtime when it is missing, then downloads and caches a model.
+ doSetup:=func(arg string)error{
+  name:="nl2sh"
+  if arg!=""{name=arg}else{fmt.Print("1. NL2SH 1.5B (default"+nl2shNote+")\n2. Qwen2.5-Coder 0.5B\n3. Qwen2.5-Coder 3B (experimental)\n4. Qwen2.5-Coder 7B (experimental; more RAM)\nChoose [1/2/3/4]: ");s,e:=readLine();if e!=nil{return e};switch strings.TrimSpace(s){case "","1":case "2":name="lite";case "3":name="coder3";case "4":name="coder7";default:return fmt.Errorf("invalid selection")}}
+  if _,ok:=infrastructures.Models[name];!ok{return fmt.Errorf("unknown model")}
+  if name=="nl2sh"&&nl2shNote!=""{fmt.Fprintln(os.Stderr,"Note: nl2sh is trained to write Bash and plans poorly for "+env.Execution.Label()+". Prefer lite, coder3 or coder7 ("+prog+" setup coder3, or --model coder3).")}
+  if _,e:=infrastructures.FindServer();e!=nil{
+   ri,e:=infrastructures.NewRuntimeInstaller(os.Stdout);if e!=nil{return e}
+   if !ask("Download the pinned llama.cpp "+infrastructures.RuntimeTag+" CPU runtime ("+ri.Asset.Name+") from github.com, verify its SHA-256 and install it for your user only (no admin rights)?"){return fmt.Errorf("setup declined")}
+   if _,e=ri.Install(ctx);e!=nil{return e}
+  }
+  if !ask("Download/cache model "+infrastructures.Models[name]+" and start local runtime?"){return fmt.Errorf("setup declined")}
+  m,e:=infrastructures.StartModel(ctx,name);if e!=nil{return e};defer m.Close()
+  if e=infrastructures.SaveModel(name);e!=nil{return e}
+  fmt.Println("Setup complete. Try: "+prog+" \"show free disk space\"");return nil
+ }
  runRecipes:=func(names []string,goal string,dry,guided,noHistory,details,offline bool)error{
    if env.OS!="linux"{return fmt.Errorf("fixed recipes and procedures use Bash and systemd and are available on Linux only (this is %s)",env.OS)}
   // Resolve and validate every catalog name before any execution.
@@ -158,17 +175,9 @@ func run()error{
   for _,name:=range []string{"nl2sh","lite","coder3","coder7"}{marker:="";if name==selected{marker=" (selected)"};fmt.Println(name+marker+": "+infrastructures.Models[name])};return nil
  }
  if len(os.Args)>1 && os.Args[1]=="setup"{
-  name:="nl2sh"
   if len(os.Args)>3{return fmt.Errorf("usage: %s setup [nl2sh|lite|coder3|coder7]",prog)}
-  if len(os.Args)==3{name=os.Args[2]}else{fmt.Print("1. NL2SH 1.5B (default"+nl2shNote+")\n2. Qwen2.5-Coder 0.5B\n3. Qwen2.5-Coder 3B (experimental)\n4. Qwen2.5-Coder 7B (experimental; more RAM)\nChoose [1/2/3/4]: ");s,e:=readLine();if e!=nil{return e};switch strings.TrimSpace(s){case "","1":case "2":name="lite";case "3":name="coder3";case "4":name="coder7";default:return fmt.Errorf("invalid selection")}}
-  if _,ok:=infrastructures.Models[name];!ok{return fmt.Errorf("unknown model")}
-  if _,e:=infrastructures.FindServer();e!=nil&&env.OS!="linux"{
-   ri,e:=infrastructures.NewRuntimeInstaller(os.Stdout);if e!=nil{return e}
-   if !ask("Download the pinned llama.cpp "+infrastructures.RuntimeTag+" CPU runtime ("+ri.Asset.Name+") from github.com, verify its SHA-256 and install it for your user only (no admin rights)?"){return fmt.Errorf("setup declined")}
-   if _,e=ri.Install(ctx);e!=nil{return e}
-  }
-  if !ask("Download/cache model "+infrastructures.Models[name]+" and start local runtime?"){return fmt.Errorf("setup declined")}
-  m,e:=infrastructures.StartModel(ctx,name);if e!=nil{return e};defer m.Close();return infrastructures.SaveModel(name)
+  arg:="";if len(os.Args)==3{arg=os.Args[2]}
+  return doSetup(arg)
  }
  chat:=len(os.Args)>1&&os.Args[1]=="chat"
  args:=os.Args[1:];if chat{args=args[1:]}
@@ -224,6 +233,21 @@ func run()error{
  runGoal:=func(goal,conversation string)error{
   if env.OS=="linux"&&!*noRecipes&&!*sandbox&&!*knowledge&&*man==""&&*web==""&&*docsURL==""{
    if names:=business.RouteIntent(goal);len(names)>0{return runRecipes(names,goal,*dry,*steps,*noHistory,*details,*offline)}
+  }
+  if m==nil&&!*offline&&!*sandbox{
+   if _,e:=infrastructures.FindServer();e!=nil{
+    manual:="Manual setup:\n  1. Install llama.cpp so that llama-server is on your PATH (https://github.com/ggml-org/llama.cpp/releases or your package manager, for example brew install llama.cpp).\n  2. Download and cache a model: "+prog+" setup lite (or nl2sh, coder3, coder7).\n  3. Run your request again.\n"
+    if !prompts.terminal{return fmt.Errorf("the local AI runtime (llama.cpp) is not installed. Run '%s setup' to install it, or install llama.cpp yourself and put llama-server on PATH",prog)}
+    fmt.Print("Intelli needs a local AI runtime (llama.cpp) and a model, and the runtime is not installed.\n  1. Install everything for me (downloads llama.cpp and a model; user-only, no admin rights; asks before each download)\n  2. I will do it myself (show the manual steps)\n  3. Cancel\nChoose [1/2/3]: ")
+    choice,e:=readLine();if e!=nil{return e}
+    switch strings.TrimSpace(choice){
+    case "","1":
+     if e:=doSetup("");e!=nil{return e}
+     if *modelChoice==""{if n,e:=infrastructures.SelectedModel();e==nil{name=n}}
+    case "2":fmt.Print(manual);return domains.ErrDeclined
+    default:return domains.ErrDeclined
+    }
+   }
   }
   if m==nil{
    note:=" (first use may download it; "+prog+" setup "+name+" shows progress)";if *offline||*sandbox{note=" (cached)"}

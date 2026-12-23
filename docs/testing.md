@@ -219,3 +219,7 @@ The `native-acceptance` workflow runs on real GitHub-hosted macOS (`macos-latest
 - Per-model planner benchmarks for PowerShell are recorded as evidence, not a gate. The 0.5B `lite` and 3B `coder3` models score well below 100% there (exact-match cases), so no default model changes without more data.
 
 Not covered yet: macOS Intel (no pinned prebuilt runtime), cmd planning benchmarks, Windows 11 ARM64 hardware, real WSL launcher acceptance.
+
+## First-run setup (`--setup`, missing runtime)
+
+`intelli --setup` is an alias of `intelli setup` and now also installs the pinned llama.cpp runtime on Linux when it is missing (previously only macOS and Windows). When a goal needs the model and no runtime is found, a terminal session is offered: install everything, show manual steps, or cancel; without a terminal the command fails with the exact `setup` instruction. Checked on this Linux host as a normal user: the non-terminal message, menu options 2 and 3, and the real runtime download with SHA-256 verification and extraction. The full path through the model download was not completed locally (the scratch disk filled up); it is exercised by the native acceptance workflow with `intelli setup lite`.

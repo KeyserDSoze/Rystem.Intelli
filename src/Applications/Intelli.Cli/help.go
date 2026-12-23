@@ -46,7 +46,7 @@ func printHelp(w io.Writer,prog string,f *flag.FlagSet){
  p("COMMANDS\n")
  cmds:=[]helpCommand{
   {"chat [flags]","interactive session: type one goal per line; /reset clears the context, /exit quits. The model starts only when a goal needs it."},
-  {"setup [MODEL]","choose, download and cache a model (asks first). Without MODEL it shows a menu."},
+  {"setup [MODEL]","first-time setup (also --setup): installs the local AI runtime if missing, then downloads and caches a model (asks before each download). Without MODEL it shows a menu."},
   {"models","list the model profiles and mark the selected one."},
   {"doctor [goal]","print the machine summary the model would see (OS, CPU, RAM, disk, packages). No model, no network."},
   {"update [--check]","install the latest published release (checksum and architecture verified) and make sure the rystem command exists; --check only reports."},
