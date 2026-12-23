@@ -1,1 +1,1 @@
-#30 Publish next patch: npm for macOS/Windows, install.ps1 fixes, Chocolatey VERIFICATION. Acceptance runs 51085374381 and 50991451922.
+#30 Publish next patch: guided first-run setup (--setup, runtime install offer). Acceptance runs on b4d1158.
