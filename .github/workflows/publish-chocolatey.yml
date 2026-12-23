@@ -61,4 +61,5 @@ jobs:
         shell: pwsh
         run: |
           $r = curl.exe -sS -i -X PUT -H "X-NuGet-ApiKey: $env:CHOCOLATEY_API_KEY" -F "package=@$env:PACKAGE_PATH;type=application/octet-stream" https://push.chocolatey.org/api/v2/package/
-          ($r -split "`n" | Where-Object { $_ -match '^HTTP|^[^:]+$' -or $_ -match 'content-length' }) | Select-Object -First 12
+          $text = ($r -join "`n") -replace '<[^>]*>', ' ' -replace '\s+', ' '
+          $text.Substring(0, [Math]::Min(1500, $text.Length))
