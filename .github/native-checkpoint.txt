@@ -1,1 +1,1 @@
-native acceptance: guided first-run setup #30
+native: download progress and idle timeout #30

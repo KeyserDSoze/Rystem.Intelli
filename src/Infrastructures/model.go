@@ -18,6 +18,7 @@ import (
  "sync"
  "github.com/KeyserDSoze/Rystem.Intelli/src/Domains"
 )
+const startupIdle=15*time.Minute
 var Models=map[string]string{
  "nl2sh":"ThorOdinson246/nl2sh-1.5b-Q4_K_M:Q4_K_M",
  "lite":"Qwen/Qwen2.5-Coder-0.5B-Instruct-GGUF:Q4_K_M",
@@ -54,15 +55,19 @@ func startModel(ctx context.Context,name string,offline,verbose bool)(*LocalMode
  if e=cmd.Start();e!=nil{return nil,e}
  m:=&LocalModel{name:name,url:url,key:token,client:&http.Client{Timeout:5*time.Minute,Transport:&http.Transport{},CheckRedirect:func(*http.Request,[]*http.Request)error{return http.ErrUseLastResponse}},cmd:cmd,done:make(chan error,1)}
  go func(){m.done<-cmd.Wait();close(m.done)}()
- startup,cancel:=context.WithTimeout(ctx,15*time.Minute);defer cancel()
+ // A large first download may take a long time: give up only after no progress for startupIdle, never after a fixed total.
+ startup,cancel:=context.WithTimeout(ctx,6*time.Hour);defer cancel()
  tick:=time.NewTicker(time.Second);defer tick.Stop()
+ status:=newStartStatus(name);lastProgress:=time.Now()
  for {select{
- case err:=<-m.done:if offline{return nil,fmt.Errorf("cached model startup failed; run intelli setup online first: %v",err)};return nil,fmt.Errorf("llama-server exited during startup: %v",err)
- case <-startup.Done():m.Close();return nil,fmt.Errorf("model startup: %w",startup.Err())
- case <-tick.C:
+ case err:=<-m.done:status.done(false);if offline{return nil,fmt.Errorf("cached model startup failed; run intelli setup online first: %v",err)};return nil,fmt.Errorf("llama-server exited during startup: %v",err)
+ case <-startup.Done():status.done(false);m.Close();return nil,fmt.Errorf("model startup: %w",startup.Err())
+ case now:=<-tick.C:
+  if status.tick(now){lastProgress=now}
+  if now.Sub(lastProgress)>startupIdle{status.done(false);m.Close();return nil,fmt.Errorf("model startup stalled: no download progress for %s; run intelli setup again to resume the download",startupIdle)}
   probe,stop:=context.WithTimeout(startup,2*time.Second)
   req,_:=http.NewRequestWithContext(probe,"GET",url+"/health",nil);req.Header.Set("Authorization","Bearer "+token)
-  response,err:=m.client.Do(req);if err==nil{response.Body.Close()};stop();if err==nil&&response.StatusCode==200{return m,nil}
+  response,err:=m.client.Do(req);if err==nil{response.Body.Close()};stop();if err==nil&&response.StatusCode==200{status.done(true);MarkModelReady(name);return m,nil}
  }}
 }
 func(m *LocalModel)Close(){m.closeOnce.Do(func(){_ = m.cmd.Process.Kill();<-m.done;m.client.CloseIdleConnections()})}

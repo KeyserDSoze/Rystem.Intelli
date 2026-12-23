@@ -23,7 +23,7 @@ var version="0.0.12"
 var prog="intelli"
 func main(){if e:=run();e!=nil{if errors.Is(e,flag.ErrHelp){return};fmt.Fprintln(os.Stderr,"Intelli:",safe(e.Error()));os.Exit(1)}}
 func run()error{
- prog=programName(os.Args[0]);infrastructures.UserAgent="Rystem.Intelli/"+version
+ prog=programName(os.Args[0]);infrastructures.UserAgent="Rystem.Intelli/"+version;infrastructures.StatusOut=os.Stderr
  if len(os.Args)>1&&(os.Args[1]=="--setup"||os.Args[1]=="-setup"){os.Args[1]="setup"}
  if len(os.Args)==2 && (os.Args[1]=="--version"||os.Args[1]=="version"){fmt.Println(version);return nil}
  if infrastructures.IsPrivileged(){return fmt.Errorf("run as a normal user, not root or Administrator")}
@@ -59,7 +59,8 @@ func run()error{
  // doSetup installs the AI runtime when it is missing, then downloads and caches a model.
  doSetup:=func(arg string)error{
   name:="nl2sh"
-  if arg!=""{name=arg}else{fmt.Print("1. NL2SH 1.5B (default"+nl2shNote+")\n2. Qwen2.5-Coder 0.5B\n3. Qwen2.5-Coder 3B (experimental)\n4. Qwen2.5-Coder 7B (experimental; more RAM)\nChoose [1/2/3/4]: ");s,e:=readLine();if e!=nil{return e};switch strings.TrimSpace(s){case "","1":case "2":name="lite";case "3":name="coder3";case "4":name="coder7";default:return fmt.Errorf("invalid selection")}}
+  recommend3:="";if nl2shNote!=""{recommend3="; recommended for "+env.Execution.Label()}
+  if arg!=""{name=arg}else{fmt.Print("1. NL2SH 1.5B (default"+nl2shNote+")\n2. Qwen2.5-Coder 0.5B (about 0.4 GB download; fast, plans simple tasks only)\n3. Qwen2.5-Coder 3B (experimental, about 2 GB"+recommend3+")\n4. Qwen2.5-Coder 7B (experimental, about 4.7 GB; more RAM, long download)\nChoose [1/2/3/4]: ");s,e:=readLine();if e!=nil{return e};switch strings.TrimSpace(s){case "","1":case "2":name="lite";case "3":name="coder3";case "4":name="coder7";default:return fmt.Errorf("invalid selection")}}
   if _,ok:=infrastructures.Models[name];!ok{return fmt.Errorf("unknown model")}
   if name=="nl2sh"&&nl2shNote!=""{fmt.Fprintln(os.Stderr,"Note: nl2sh is trained to write Bash and plans poorly for "+env.Execution.Label()+". Prefer lite, coder3 or coder7 ("+prog+" setup coder3, or --model coder3).")}
   if _,e:=infrastructures.FindServer();e!=nil{
@@ -67,7 +68,7 @@ func run()error{
    if !ask("Download the pinned llama.cpp "+infrastructures.RuntimeTag+" CPU runtime ("+ri.Asset.Name+") from github.com, verify its SHA-256 and install it for your user only (no admin rights)?"){return fmt.Errorf("setup declined")}
    if _,e=ri.Install(ctx);e!=nil{return e}
   }
-  if !ask("Download/cache model "+infrastructures.Models[name]+" and start local runtime?"){return fmt.Errorf("setup declined")}
+  if !ask("Download/cache model "+infrastructures.Models[name]+" (about "+humanSize(infrastructures.ModelApproxBytes[name])+") and start local runtime? Progress is shown; an interrupted download resumes when you run setup again."){return fmt.Errorf("setup declined")}
   m,e:=infrastructures.StartModel(ctx,name);if e!=nil{return e};defer m.Close()
   if e=infrastructures.SaveModel(name);e!=nil{return e}
   fmt.Println("Setup complete. Try: "+prog+" \"show free disk space\"");return nil
@@ -188,7 +189,7 @@ func run()error{
  if !chat&&len(args)==1&&(args[0]=="help"||args[0]=="--help"||args[0]=="-h"){printHelp(os.Stdout,prog,f);return nil}
  if e:=f.Parse(args);e!=nil{return e}
  if a:=trailingFlag(f,f.Args());a!=""{return fmt.Errorf("flag %s must be placed before the goal, for example: %s %s \"goal\"",a,prog,a)}
- goal:=strings.TrimSpace(strings.Join(f.Args()," "));if chat&&goal!=""{return fmt.Errorf("usage: %s chat [flags]",prog)};if !chat&&goal==""{f.Usage();return fmt.Errorf("missing goal; run %s --help",prog)}
+ goal:=strings.TrimSpace(strings.Join(f.Args()," "));if chat&&goal!=""{return fmt.Errorf("usage: %s chat [flags]",prog)};if !chat&&goal==""{f.Usage();hint:="";if _,e:=infrastructures.FindServer();e!=nil{hint=" (the AI runtime is not installed yet: run "+prog+" --setup)"};return fmt.Errorf("missing goal; run %s --help%s",prog,hint)}
  if len(goal)>1600{return fmt.Errorf("goal exceeds 1600 bytes; split the request")}
  if *attempts<1||*attempts>5{return fmt.Errorf("attempts must be 1-5")}
  if *noHistory&&*details{return fmt.Errorf("--no-history conflicts with --record-details")}
@@ -250,7 +251,10 @@ func run()error{
    }
   }
   if m==nil{
-   note:=" (first use may download it; "+prog+" setup "+name+" shows progress)";if *offline||*sandbox{note=" (cached)"}
+   if !*offline&&!*sandbox&&!infrastructures.ModelReady(name){
+    if !ask("The model "+name+" has not been downloaded on this machine yet (about "+humanSize(infrastructures.ModelApproxBytes[name])+"). Download it now and start it? Progress is shown; an interrupted download resumes next time."){return domains.ErrDeclined}
+   }
+   note:="";if *offline||*sandbox{note=" (cached)"}
    fmt.Fprintln(os.Stderr,"Starting local model "+name+note+"...")
    var err error;m,err=infrastructures.StartModelMode(ctx,name,*offline||*sandbox);if err!=nil{return err}
   }
@@ -297,3 +301,10 @@ func safe(s string) string {return strings.Map(func(r rune) rune {if r=='\n' || 
 
 type recordedExecutor struct{inner domains.Executor;record *infrastructures.RunRecord;state infrastructures.State;detail *infrastructures.RunDetail}
 func(r *recordedExecutor)Run(ctx context.Context,s string)domains.Result{r.record.Commands++;if e:=r.state.SaveRun(*r.record);e!=nil{return domains.Result{Exit:125,Output:"Cannot persist run metadata; command not executed"}};v:=r.inner.Run(ctx,s);if v.Exit!=0{r.record.Failed++};if r.detail!=nil&&len(r.detail.Commands)<50{output:=v.Output;if len(output)>4000{output=strings.ToValidUTF8(output[len(output)-4000:],"")};r.detail.Commands=append(r.detail.Commands,infrastructures.CommandDetail{Script:s,Exit:v.Exit,Output:output});if e:=r.state.SaveDetail(*r.detail);e!=nil{return domains.Result{Exit:125,Output:"Cannot persist command details; command may have executed"}}};if e:=r.state.SaveRun(*r.record);e!=nil{return domains.Result{Exit:125,Output:"Cannot persist result metadata; command may have executed"}};return v}
+
+// humanSize formats an approximate download size for prompts.
+func humanSize(n int64) string {
+ if n >= 1_000_000_000 {return fmt.Sprintf("%.1f GB", float64(n)/1e9)}
+ if n <= 0 {return "an unknown size"}
+ return fmt.Sprintf("%d MB", n/1_000_000)
+}
