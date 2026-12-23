@@ -1,1 +1,1 @@
-#30 Publish next patch: guided first-run setup (--setup, runtime install offer). Acceptance runs on b4d1158.
+#30 Publish next patch: model download progress, guided first-run setup. Acceptance run 51389739535.
