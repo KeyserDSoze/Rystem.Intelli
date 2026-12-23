@@ -29,8 +29,8 @@ jobs:
           gh release download "v$VERSION" --pattern "rystem-intelli-$VERSION.tgz" --dir "$RUNNER_TEMP/npm-package"
           mkdir -p "$RUNNER_TEMP/npm-staging"
           tar -xzf "$RUNNER_TEMP/npm-package/rystem-intelli-$VERSION.tgz" --strip-components=1 -C "$RUNNER_TEMP/npm-staging"
-      - name: Publish with the npm trusted publisher (GitHub OIDC, provenance attached)
+      - name: Stage the package for approval (npm requires this for dual-use packages)
         working-directory: ${{ runner.temp }}/npm-staging
         run: |
           npm install --global npm@latest
-          npm publish --access public
+          npm stage publish
