@@ -54,3 +54,11 @@ jobs:
           if ([string]::IsNullOrWhiteSpace($env:CHOCOLATEY_API_KEY)) { throw 'CHOCOLATEY_API_KEY repository secret is not configured.' }
           choco push "$env:PACKAGE_PATH" --source https://push.chocolatey.org/ --api-key $env:CHOCOLATEY_API_KEY --verbose
           if ($LASTEXITCODE -ne 0) { throw "Chocolatey publish failed with exit $LASTEXITCODE." }
+      - name: Show the server's reason for a rejected push
+        if: failure() && inputs.publish
+        env:
+          CHOCOLATEY_API_KEY: ${{ secrets.CHOCOLATEY_API_KEY }}
+        shell: pwsh
+        run: |
+          $r = curl.exe -sS -i -X PUT -H "X-NuGet-ApiKey: $env:CHOCOLATEY_API_KEY" -F "package=@$env:PACKAGE_PATH;type=application/octet-stream" https://push.chocolatey.org/api/v2/package/
+          ($r -split "`n" | Where-Object { $_ -match '^HTTP|^[^:]+$' -or $_ -match 'content-length' }) | Select-Object -First 12
