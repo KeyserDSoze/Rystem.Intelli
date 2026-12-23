@@ -78,3 +78,22 @@ jobs:
           test "$(intelli --version)" = "$V"
           test "$(rystem --version)" = "$V"
           npm uninstall --global rystem-intelli
+  npm-registry:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install the published package from the npm registry
+        shell: bash
+        env:
+          V: ${{ inputs.version }}
+        run: |
+          npm install --global --no-audit --no-fund "rystem-intelli@$V"
+          test "$(intelli --version)" = "$V"
+          test "$(rystem --version)" = "$V"
+          npm uninstall --global rystem-intelli
