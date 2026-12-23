@@ -40,3 +40,5 @@ The release workflow creates the npm tarball alongside the existing Linux releas
 ## npm status
 
 `npm view rystem-intelli versions` lists 0.0.14 as the latest published version. 0.0.15 is not published yet: the publish workflow only stages it (`npm stage publish`), so the owner must approve it on npmjs.com. The npm package supports Linux, macOS and Windows: the installer downloads the matching release archive and checks its SHA-256. This was added after 0.0.15 was staged, so it ships with the next package version; the staged 0.0.15 is Linux-only. Verified on real runners against the published 0.0.15 archives (run 51085374381).
+
+`publish-npm.yml` now runs `npm publish` directly through the npm trusted publisher (GitHub OIDC; the publisher is configured with *Allow npm publish*). Earlier versions used `npm stage publish`, which waited for a manual approval on npmjs.com. Versions 0.0.16 and 0.0.17 are published.
